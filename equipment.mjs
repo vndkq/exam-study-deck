@@ -1,5 +1,5 @@
 import {esc, norm, compact} from './core.mjs';
-import {prepareRound, currentItem, recordAttempt, updateInitialDeck} from './practice.mjs';
+import {prepareRound, currentItem, recordAttempt, updateInitialDeck} from './practice.mjs?v=10';
 import {renderTable, readTableEntry, tableResult} from './equipment-table.mjs';
 
 export function createEquipment({main, data, saved, save, wrap, heading, link, readRoute, redraw, sourceActions, ready, renderFigure}){
@@ -8,7 +8,7 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
  const examKeys=units.flatMap(unit=>unit.questions.map(q=>q.id));
  const practiceDecks=new Map(units.map(unit=>[
   unit.id,
-  [...unit.questions,...(unit.practice||[])].sort((a,b)=>a.page-b.page).map(q=>({...q,unit}))
+  [...unit.questions,...(unit.practice||[])].sort((a,b)=>Number(b.focus==='recall')-Number(a.focus==='recall')||a.page-b.page).map(q=>({...q,unit}))
  ]));
  const deck=[...practiceDecks.values()].flat();
  const archived=units.flatMap(unit=>(unit.legacyExam||[]).map(q=>({...q,unit})));
@@ -40,8 +40,8 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
     return link('<span><strong>'+esc(unit.short)+'</strong><span class="desc">'+set.length+'문항 · 표 '+tables+'개 · 그림 '+visuals+'문항</span></span>',
      learnRoute('learn',unit.id),'episode deck-link');
    });
-   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 사례 판단, 그래프 해석, 표 채우기와 그림')+
-    '<section class="termsetup"><h2>강의별 암기</h2><p>고른 범위를 한 바퀴 돌고 나면 틀린 카드가 나옵니다.</p><div class="episodes">'+
+   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 핵심 내용 암기, 비교표, 그림과 사례')+
+    '<section class="termsetup"><h2>강의별 암기</h2><p>핵심 내용을 떠올리는 문항부터 시작합니다. 한 바퀴 풀고 나면 틀린 카드가 나옵니다.</p><div class="episodes">'+
     unitLinks.join('')+'</div><div class="after">'+link('전체 '+deck.length+'문항 풀기',learnRoute('learn','all'),'action gold')+'</div></section>'+
     '<section class="termsetup"><h2>60분 모의시험</h2><p>단답형 20문항과 5지선다 20문항을 풀고, 제출한 뒤 점수와 해설을 확인합니다.</p>'+
     link(ongoing?'모의시험 이어 풀기':'모의시험 열기',learnRoute('exam','all'))+'</section>');return;
@@ -95,7 +95,7 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
  function learn(id){
   const storage=roundsKey('learn',id);
   const r=prepareRound(saved(storage,null)||newLearn(id));
-  if(id!=='mistakes')updateInitialDeck(r,pool(id).map(q=>q.id));
+  if(id!=='mistakes')updateInitialDeck(r,pool(id).map(q=>q.id),true);
   const active=currentItem(r);
   if(!active){
    main.innerHTML=wrap(heading('','연습 완료','첫 시도 정답 '+(r.keys.length-r.firstMiss.length)+' / '+r.keys.length+'문항. '+(r.wrong.length?'틀린 '+r.wrong.length+'문항도 다시 맞혔습니다.':''))+

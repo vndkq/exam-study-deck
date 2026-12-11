@@ -43,9 +43,10 @@ export function extendInitialDeck(round, keys){
  round.keys.push(...additional);
  return round;
 }
-export function updateInitialDeck(round, keys){
+export function updateInitialDeck(round, keys, prioritizeNew=false){
  const before=currentItem(round)?.key;
  const allowed=new Set(keys);
+ const known=new Set(round.keys);
  const previous=round.keys.slice(0,round.at);
  round.keys=round.keys.filter(key=>allowed.has(key));
  round.at=previous.filter(key=>allowed.has(key)).length;
@@ -53,6 +54,16 @@ export function updateInitialDeck(round, keys){
  round.wrong=round.wrong.filter(key=>allowed.has(key));
  round.retry=round.retry.filter(item=>allowed.has(item.key));
  extendInitialDeck(round,keys);
+ if(prioritizeNew&&keys.some(key=>!known.has(key))){
+  const finished=round.keys.slice(0,round.at);
+  const pending=round.keys.slice(round.at);
+  const first=pending[0];
+  const hasDraft=round.mark!==null&&round.mark!==undefined
+   ||(Array.isArray(round.entry)?round.entry.some(Boolean):!!round.entry);
+  const keepFirst=hasDraft&&first===before&&known.has(first);
+  if(keepFirst)finished.push(pending.shift());
+  round.keys=[...finished,...pending.filter(key=>!known.has(key)),...pending.filter(key=>known.has(key))];
+ }
  if(before!==currentItem(round)?.key)resetAnswer(round);
  return round;
 }
