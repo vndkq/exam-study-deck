@@ -43,6 +43,19 @@ export function extendInitialDeck(round, keys){
  round.keys.push(...additional);
  return round;
 }
+export function updateInitialDeck(round, keys){
+ const before=currentItem(round)?.key;
+ const allowed=new Set(keys);
+ const previous=round.keys.slice(0,round.at);
+ round.keys=round.keys.filter(key=>allowed.has(key));
+ round.at=previous.filter(key=>allowed.has(key)).length;
+ round.firstMiss=round.firstMiss.filter(key=>allowed.has(key));
+ round.wrong=round.wrong.filter(key=>allowed.has(key));
+ round.retry=round.retry.filter(item=>allowed.has(item.key));
+ extendInitialDeck(round,keys);
+ if(before!==currentItem(round)?.key)resetAnswer(round);
+ return round;
+}
 export function termAndPictureBank(terms,masks,units,topic='all',assignments={}){
  const groups=new Map(),result=[];const key=(u,t)=>u+'|'+t;const group=(u,t)=>{let k=key(u,t);if(!groups.has(k))groups.set(k,{terms:[],pics:[]});return groups.get(k)};
  for(const item of terms)group(item.uid,item.topic??-1).terms.push(item);

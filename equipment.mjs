@@ -1,5 +1,6 @@
 import {esc, norm, compact} from './core.mjs';
-import {prepareRound, currentItem, recordAttempt, extendInitialDeck} from './practice.mjs';
+import {prepareRound, currentItem, recordAttempt, updateInitialDeck} from './practice.mjs';
+import {renderTable, readTableEntry, tableResult} from './equipment-table.mjs';
 
 export function createEquipment({main, data, saved, save, wrap, heading, link, readRoute, redraw, sourceActions, ready, renderFigure}){
  const units=data.units;
@@ -10,7 +11,8 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
   [...unit.questions,...(unit.practice||[])].sort((a,b)=>a.page-b.page).map(q=>({...q,unit}))
  ]));
  const deck=[...practiceDecks.values()].flat();
- const questions=new Map(deck.map(q=>[q.id,q]));
+ const archived=units.flatMap(unit=>(unit.legacyExam||[]).map(q=>({...q,unit})));
+ const questions=new Map([...archived,...deck].map(q=>[q.id,q]));
  let timer;
  const roundsKey=(mode,id)=>'equipment/'+mode+'/'+id;
  const duration=3600_000;
@@ -34,11 +36,11 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
   if(page==='quiz'){
    const round=saved(roundsKey('exam','all'),null),ongoing=round&&!round.finished;
    const unitLinks=units.map(unit=>{
-    const set=pool(unit.id),visuals=set.filter(q=>q.visual).length;
-    return link('<span><strong>'+esc(unit.short)+'</strong><span class="desc">'+set.length+'문항 · 그림 '+visuals+'문항</span></span>',
+    const set=pool(unit.id),visuals=set.filter(q=>q.visual).length,tables=set.filter(q=>q.table).length;
+    return link('<span><strong>'+esc(unit.short)+'</strong><span class="desc">'+set.length+'문항 · 표 '+tables+'개 · 그림 '+visuals+'문항</span></span>',
      learnRoute('learn',unit.id),'episode deck-link');
    });
-   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 단답형, 5지선다, 슬라이드 빈칸과 사진·도표')+
+   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 사례 판단, 그래프 해석, 표 채우기와 그림')+
     '<section class="termsetup"><h2>강의별 암기</h2><p>고른 범위를 한 바퀴 돌고 나면 틀린 카드가 나옵니다.</p><div class="episodes">'+
     unitLinks.join('')+'</div><div class="after">'+link('전체 '+deck.length+'문항 풀기',learnRoute('learn','all'),'action gold')+'</div></section>'+
     '<section class="termsetup"><h2>60분 모의시험</h2><p>단답형 20문항과 5지선다 20문항을 풀고, 제출한 뒤 점수와 해설을 확인합니다.</p>'+
@@ -49,14 +51,24 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
    '</div>'+(data.schedule?'<p class="equipment-info">'+esc(data.schedule)+'</p>':'')+'</div></section>';
  }
  function feedback(q,entry,correct){
+  if(q.table){
+   const score=tableResult(q.table,entry);
+   return '<div class="feedback"><b>'+score.correct+' / '+score.total+'칸 정답</b>'+
+    renderTable(q.table,entry,true)+'<p>'+esc(q.why)+'</p>'+reference(q)+'</div>';
+  }
   return '<div class="feedback"><b>'+(correct?'정답입니다.':entry?'정답을 확인하세요.':'답안을 쓰지 않았습니다.')+'</b>'+
    (entry?'<p>내 답 '+esc(entry)+'</p>':'')+'<p><strong>정답 '+esc(q.a)+'</strong></p><p>'+esc(q.why)+'</p>'+
-   link('제'+q.unit.lecture+'강 '+q.page+'쪽',readRoute(q.unit.id,'scope','all',q.page),'source')+'</div>';
+   reference(q)+'</div>';
+ }
+ function reference(q){
+  return link('제'+q.unit.lecture+'강 '+q.page+'쪽',readRoute(q.unit.id,'scope','all',q.page),'source');
  }
  function answerIsCorrect(q, answer){
+  if(q.table)return tableResult(q.table,answer).all;
   return q.options?answer===q.options[0]:[q.a,...(q.aliases||[])].some(item=>norm(item)===norm(answer));
  }
  function questionInput(q, order, entry=''){
+  if(q.table)return renderTable(q.table,entry);
   return q.options?'<fieldset class="eq-options"><legend class="sr">선택지</legend>'+order.map((value,i)=>'<label><input type="radio" name="answer" value="'+esc(value)+'" '+(value===entry?'checked':'')+'><span>'+(i+1)+'. '+esc(value)+'</span></label>').join('')+'</fieldset>':
    '<label class="field"><span>단답형 답안</span><input name="answer" type="text" autocomplete="off" value="'+esc(entry)+'"></label>';
  }
@@ -83,7 +95,7 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
  function learn(id){
   const storage=roundsKey('learn',id);
   const r=prepareRound(saved(storage,null)||newLearn(id));
-  if(id!=='mistakes')extendInitialDeck(r,pool(id).map(q=>q.id));
+  if(id!=='mistakes')updateInitialDeck(r,pool(id).map(q=>q.id));
   const active=currentItem(r);
   if(!active){
    main.innerHTML=wrap(heading('','연습 완료','첫 시도 정답 '+(r.keys.length-r.firstMiss.length)+' / '+r.keys.length+'문항. '+(r.wrong.length?'틀린 '+r.wrong.length+'문항도 다시 맞혔습니다.':''))+
@@ -99,15 +111,27 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
    (active.again?'오답 복습 · 남은 '+r.retry.length+'개':'첫 회차 · '+(r.at+1)+' / '+r.keys.length+'문항')+'</span></div>'+
    (!active.again&&r.retry.length?'<p class="again-note">첫 회차가 끝나면 오답 '+r.retry.length+'개를 복습합니다.</p>':'')+
    '<section class="block eq-question"><div class="sectioncap">'+
-   ({blank:'슬라이드 빈칸',identify:'사진·도표 이름 맞히기'}[q.kind]||(q.options?'객관식':'단답형'))+'</div><h2>'+esc(q.q)+'</h2>'+
+   (q.table?'표 채우기':{blank:'슬라이드 빈칸',identify:'사진·도표 문제'}[q.kind]||(q.options?'객관식':'단답형'))+'</div><h2>'+esc(q.q)+'</h2>'+
    (q.visual?'<div class="eq-figure" aria-live="polite">강의 그림을 불러오는 중입니다.</div>':'')+
    (r.mark===null?'<form id="equipment-answer">'+questionInput(q,r.orders[q.id],r.entry)+'<div class="actions"><button class="gold">답 확인</button>'+button('모르겠어요','skip')+'</div><p class="eq-error" role="status"></p></form>':
-   feedback(q,r.entry,r.mark)+'<div class="actions">'+button('다음 문제','next')+(!r.mark&&!q.options&&r.entry?button('같은 답으로 인정','accept'):'')+'</div>')+
+   feedback(q,r.entry,r.mark)+'<div class="actions">'+button('다음 문제','next')+(!r.mark&&!q.options&&!q.table&&r.entry?button('같은 답으로 인정','accept'):'')+'</div>')+
    '</section><div class="after">'+link('퀴즈 목록','#/equipment/quiz')+'</div>');
-  function grade(answer){r.entry=answer;r.mark=answer?answerIsCorrect(q,answer):false;save(storage,r);redraw()}
-  const f=main.querySelector('#equipment-answer');if(f){f.onsubmit=e=>{e.preventDefault();const a=String(new FormData(f).get('answer')||'').trim();if(!a){f.querySelector('.eq-error').textContent='답을 입력하거나 모르겠어요를 눌러 주세요.';return}grade(a)}}
+  function grade(answer){r.entry=answer;r.mark=answerIsCorrect(q,answer);save(storage,r);redraw()}
+  const form=main.querySelector('#equipment-answer');
+  if(form){
+   if(q.table)form.oninput=()=>{r.entry=readTableEntry(form);save(storage,r)};
+   form.onsubmit=e=>{
+    e.preventDefault();
+    const answer=q.table?readTableEntry(form):String(new FormData(form).get('answer')||'').trim();
+    if(!(Array.isArray(answer)?answer.some(Boolean):answer)){
+     form.querySelector('.eq-error').textContent='답을 입력하거나 모르겠어요를 눌러 주세요.';
+     return;
+    }
+    grade(answer);
+   };
+  }
   function advance(correct){recordAttempt(r,correct);save(storage,r);redraw()}
-  actions({skip:()=>grade(''),next:()=>advance(r.mark),accept:()=>advance(true)});
+  actions({skip:()=>grade(q.table?readTableEntry(form):''),next:()=>advance(r.mark),accept:()=>advance(true)});
   figure(q,r.mark!==null);
  }
  function exam(){

@@ -25,3 +25,15 @@ body[data-route=read]{overflow:hidden}body[data-route=read]>header,body[data-rou
 .eq-figure{margin:0 0 18px;color:#bcbcbc;font-size:14px}
 .eq-figure>img{display:block;max-width:100%;max-height:48dvh;margin:0 auto 8px;object-fit:contain;background:#fff}
 .eq-enlarge{display:flex;margin:0 auto;min-height:36px;font-size:13px}
+.eq-table-wrap{overflow-x:auto;margin:12px 0 18px}
+.eq-table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+.eq-table th,.eq-table td{border:1px solid #454545;padding:9px;vertical-align:top}
+.eq-table thead th{background:#212121}
+.eq-table tbody th{font-weight:550;color:#e7e7e7}
+.eq-table td{min-width:105px}
+.eq-table input[data-table-cell]{min-height:38px;padding:6px 8px;font-size:14px}
+.eq-table .cell-status,.eq-table td small,.eq-table td strong{display:block}
+.eq-table .cell-status{margin-bottom:4px;color:#9ee7b5;font-size:12px}
+.eq-table .cell-missed .cell-status{color:#ffb1b5}
+.eq-table td small{margin-top:4px;font-size:12px}
+@media(max-width:480px){.eq-table th,.eq-table td{padding:7px}}
