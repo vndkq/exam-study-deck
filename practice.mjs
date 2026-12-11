@@ -1,23 +1,47 @@
-// Store only the next occurrence of each missed item. The first pass and retry attempts are counted separately.
+// Finish the initial deck first, then move still-missed items to the back of the review queue.
 export function prepareRound(r){
  r.wrong=[...new Set(r.wrong||[])];
- if(!Array.isArray(r.retry)){r.turn=r.at||0;r.retry=r.wrong.map(key=>({key,due:r.turn+2}));r.firstMiss=[...r.wrong]}
- r.turn??=r.at||0;r.firstMiss??=[];return r
+ if(!Array.isArray(r.retry)){
+  r.turn=r.at||0;
+  r.retry=r.wrong.map(key=>({key}));
+  r.firstMiss=[...r.wrong];
+ }
+ r.turn??=r.at||0;
+ r.firstMiss??=[];
+ if(!r.fullPassFirst){
+  // Older saves can be paused mid-answer on an early retry. The new active card will be different.
+  if(r.kind!=='exam'&&r.at<r.keys.length&&r.retry.some(item=>item.due<=r.turn))resetAnswer(r);
+  r.retry=r.retry.map(({key})=>({key}));
+  r.fullPassFirst=true;
+ }
+ return r;
 }
 export function currentItem(r){
- prepareRound(r);const canRetry=r.kind!=='exam'||r.at>=r.keys.length;
- const due=canRetry?r.retry.find(x=>x.due<=r.turn):null;
- if(due)return {key:due.key,again:true};
+ prepareRound(r);
  if(r.at<r.keys.length)return {key:r.keys[r.at],again:false};
- return r.retry.length?{key:r.retry[0].key,again:true}:null
+ return r.retry.length?{key:r.retry[0].key,again:true}:null;
 }
+function resetAnswer(r){r.revealed=false;r.mark=null;r.entry='';r.answers=null}
 export function recordAttempt(r,good){
  const active=currentItem(r);if(!active)return;
- r.retry=r.retry.filter(x=>x.key!==active.key);
- if(!active.again)r.at++;
+ if(active.again)r.retry.shift();
+ else r.at++;
  r.turn++;
- if(!good){if(!r.wrong.includes(active.key))r.wrong.push(active.key);if(!active.again&&!r.firstMiss.includes(active.key))r.firstMiss.push(active.key);r.retry.push({key:active.key,due:r.turn+2})}
- r.revealed=false;r.mark=null;r.entry='';r.answers=null
+ if(!good){
+  if(!r.wrong.includes(active.key))r.wrong.push(active.key);
+  if(!active.again&&!r.firstMiss.includes(active.key))r.firstMiss.push(active.key);
+  r.retry.push({key:active.key});
+ }
+ resetAnswer(r);
+}
+
+export function extendInitialDeck(round, keys){
+ prepareRound(round);
+ const seen=new Set(round.keys);
+ const additional=keys.filter(key=>!seen.has(key));
+ if(additional.length&&round.at===round.keys.length)resetAnswer(round);
+ round.keys.push(...additional);
+ return round;
 }
 export function termAndPictureBank(terms,masks,units,topic='all',assignments={}){
  const groups=new Map(),result=[];const key=(u,t)=>u+'|'+t;const group=(u,t)=>{let k=key(u,t);if(!groups.has(k))groups.set(k,{terms:[],pics:[]});return groups.get(k)};
