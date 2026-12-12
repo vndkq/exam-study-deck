@@ -7,6 +7,9 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
  const priority={expanded:2,recall:1};
  const byId=new Map(units.map(unit=>[unit.id,unit]));
  const examKeys=units.flatMap(unit=>unit.questions.map(q=>q.id));
+ const examSize=examKeys.length;
+ const examMultiple=units.flatMap(unit=>unit.questions).filter(q=>q.options).length;
+ const eligibleExam=new Set(examKeys);
  const practiceDecks=new Map(units.map(unit=>[
   unit.id,
   [...unit.questions,...(unit.practice||[])].sort((a,b)=>(priority[b.focus]||0)-(priority[a.focus]||0)||a.page-b.page).map(q=>({...q,unit}))
@@ -30,12 +33,9 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
    for(const page of new Set([q.page,...(q.extraPages||[])]))pages.set(page,(pages.get(page)||0)+1);
   }
   const covered=unit.pages.filter(page=>pages.get(page)>0);
-  const review=unit.pages.filter(page=>!pages.get(page));
   const itemLinks=values=>values.map(page=>link(page+'쪽',readRoute(unit.id,'scope','all',page),'source')).join(' ');
-  return '<details class="eq-coverage"><summary>슬라이드별 출제 범위 · '+covered.length+' / '+unit.pages.length+'쪽</summary>'+
-   '<div><b>문항 근거</b><p>'+itemLinks(covered)+'</p></div>'+
-   (review.length?'<div><b>원본으로 복습할 쪽 '+review.length+'쪽</b><p>'+link('지정 범위 전체 보기',
-    readRoute(unit.id,'scope','all'),'source')+'</p></div>':'')+'</details>';
+  return '<details class="eq-coverage"><summary>강조 문항의 출처 · '+covered.length+'쪽</summary>'+
+   '<p>'+itemLinks(covered)+'</p></details>';
  }
  function rows(mode){
   return units.map(unit=>'<section class="equipment-row"><h2>'+esc(unit.short)+'</h2><p class="small muted">강의 PDF '+unit.count+'쪽 · 지정 '+unit.pages.length+'쪽</p>'+
@@ -48,16 +48,16 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
    main.innerHTML=wrap(heading('',page==='all'?'단원별 파일 열람':'중요 범위만 열람',page==='scope'?'교수님이 지정한 PDF 쪽을 원본 순서로 엽니다.':'강의별 원본과 퀴즈를 엽니다.')+'<div class="filelist">'+rows(page)+'</div>');ready();return;
   }
   if(page==='quiz'){
-   const round=saved(roundsKey('exam','all'),null),ongoing=round&&!round.finished;
+   const round=saved(roundsKey('exam','all'),null),ongoing=round&&!round.finished&&round.keys.every(id=>eligibleExam.has(id));
    const unitLinks=units.map(unit=>{
     const set=pool(unit.id),visuals=set.filter(q=>q.visual).length,explain=set.filter(q=>q.type==='explain').length;
     return '<div>'+link('<span><strong>'+esc(unit.short)+'</strong><span class="desc">'+set.length+'문항 · 설명 '+explain+'문항 · 그림 '+visuals+'문항</span></span>',
      learnRoute('learn',unit.id),'episode deck-link')+coverage(unit)+'</div>';
    });
-   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 개념 설명, 기술명 회상, 사진 식별과 비교표')+
-    '<section class="termsetup"><h2>강의별 암기</h2><p>설명형은 모범 답안과 채점 기준으로 확인합니다. 사진 문제에는 강의 PDF를 연결해 주세요.</p><div class="episodes">'+
+   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 시험 범위의 강조 개념, 비교표와 그림')+
+    '<section class="termsetup"><h2>강의별 암기</h2><p>지정된 시험 쪽에서 강조한 내용과 핵심 도판으로 구성했습니다.</p><div class="episodes">'+
     unitLinks.join('')+'</div><div class="after">'+link('전체 '+deck.length+'문항 풀기',learnRoute('learn','all'),'action gold')+'</div></section>'+
-    '<section class="termsetup"><h2>60분 모의시험</h2><p>단답형 20문항과 5지선다 20문항을 풀고, 제출한 뒤 점수와 해설을 확인합니다.</p>'+
+    '<section class="termsetup"><h2>60분 모의시험</h2><p>단답형 '+(examSize-examMultiple)+'문항과 5지선다 '+examMultiple+'문항을 풀고, 제출한 뒤 점수와 해설을 확인합니다.</p>'+
     link(ongoing?'모의시험 이어 풀기':'모의시험 열기',learnRoute('exam','all'))+'</section>');return;
   }
   main.innerHTML='<section class="detail"><div class="detail-cover equipment-cover"><div class="detail-caption"><span>기말고사</span><h1>첨단의료장비</h1><p>정밀의학 · 유전자치료 · AI 바이오 및 혁신신약플랫폼</p></div></div><div class="detail-body"><h2>학습하기</h2><div class="thumbgrid">'+
@@ -127,7 +127,8 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
  function learn(id){
   const storage=roundsKey('learn',id);
   const r=prepareRound(saved(storage,null)||newLearn(id));
-  if(id!=='mistakes')updateInitialDeck(r,pool(id).map(q=>q.id),true);
+  const available=id==='mistakes'?r.keys.filter(key=>questions.has(key)):pool(id).map(q=>q.id);
+  updateInitialDeck(r,available,id!=='mistakes');
   const active=currentItem(r);
   if(!active){
    main.innerHTML=wrap(heading('','연습 완료','첫 시도 정답 '+(r.keys.length-r.firstMiss.length)+' / '+r.keys.length+'문항. '+(r.wrong.length?'틀린 '+r.wrong.length+'문항도 다시 맞혔습니다.':''))+
@@ -170,9 +171,17 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
  }
  function exam(){
   const storage=roundsKey('exam','all');let r=saved(storage,null);
+  let rangeChanged=false;
+  if(r&&!r.keys.every(id=>eligibleExam.has(id))){
+   save('equipment/previous-exam',r);
+   save(storage,null);
+   r=null;
+   rangeChanged=true;
+  }
   const create=()=>{const order=choiceOrder(examKeys);return {started:Date.now(),at:0,keys:order,answers:{},orders:Object.fromEntries(order.filter(id=>questions.get(id).options).map(id=>[id,choiceOrder(questions.get(id).options)]))}};
   if(!r){
-   main.innerHTML=wrap(heading('','60분 모의시험','40문항을 푸는 동안 답안을 바꿀 수 있습니다. 시작을 누르면 시간이 흐릅니다.')+
+   main.innerHTML=wrap(heading('','60분 모의시험',examSize+'문항을 푸는 동안 답안을 바꿀 수 있습니다. 시작을 누르면 시간이 흐릅니다.')+
+    (rangeChanged?'<p class="again-note">강조 범위가 바뀌어 새 문항으로 시작합니다.</p>':'')+
     '<div class="actions">'+button('시험 시작','start')+link('퀴즈 목록','#/equipment/quiz')+'</div>');
    actions({start(){save(storage,create());redraw()}});return;
   }
