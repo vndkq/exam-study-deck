@@ -36,4 +36,12 @@ body[data-route=read]{overflow:hidden}body[data-route=read]>header,body[data-rou
 .eq-table .cell-status{margin-bottom:4px;color:#9ee7b5;font-size:12px}
 .eq-table .cell-missed .cell-status{color:#ffb1b5}
 .eq-table td small{margin-top:4px;font-size:12px}
+.eq-coverage{padding:0 8px 13px;color:#c7c7c7;font-size:13px}
+.eq-coverage summary{cursor:pointer;width:fit-content}
+.eq-coverage div{margin-top:6px}
+.eq-coverage p{display:flex;flex-wrap:wrap;gap:2px 7px;margin:4px 0}
+.eq-coverage a{padding:3px;color:#e0d6ff}
+.eq-written{border-top:1px solid #57515d;margin:12px 0;padding-top:10px}
+.eq-written p{white-space:pre-wrap}
+.eq-criteria{padding-inline-start:20px;margin:6px 0 12px}
 @media(max-width:480px){.eq-table th,.eq-table td{padding:7px}}
