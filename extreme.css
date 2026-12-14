@@ -1,0 +1,67 @@
+.extreme-menu{margin-bottom:5px}
+.extreme-menu>.slide-link{background:#cfbafa;color:#1f1035}
+.extreme-menu+.slide-menu{border-top:0;margin-top:0}
+.slide-study.extreme{grid-template-rows:auto 3px minmax(0,1fr) auto}
+.extreme .slide-title b{color:#d2b7ff;margin-right:.65rem}
+.extreme .x-book{font-size:.94rem;font-variant-numeric:tabular-nums;min-height:36px}
+.extreme .slide-meter i{background:#caafff}
+.extreme .slide-window>.x-page{padding:0;cursor:default;user-select:none}
+.extreme .x-page button.x-patch{position:absolute;display:block;border:0;padding:0;margin:0;min-width:0;min-height:0;line-height:0;border-radius:2px;background:#2c243f;color:#fff;box-shadow:inset 0 0 0 1px #a693cf;touch-action:manipulation;overflow:hidden}
+.extreme .x-page button.x-patch[hidden]{display:none}
+.extreme .x-page button.x-patch:focus-visible{outline:2px solid #fdca49;outline-offset:-2px;z-index:1}
+@media(hover:hover){.extreme .x-page button.x-patch:hover{background:#664da0;box-shadow:inset 0 0 0 1px #d2b7ff}}
+.x-footer,.x-tools{display:flex;align-items:center;justify-content:center;gap:14px}
+.x-footer{padding:10px 12px max(10px,env(safe-area-inset-bottom));gap:32px}
+.x-footer .slide-buttons{width:min(36%,410px)}
+.x-footer .slide-buttons button{min-height:42px}
+.x-tools{font-variant-numeric:tabular-nums;font-size:.9rem;color:#c4bdcf}
+.x-tools button{font-size:.94rem;min-height:38px;color:#fff;white-space:nowrap}
+.x-tools button.x-all{color:#dac5ff}
+.x-tools button.x-prev,.x-tools button.x-next{font-size:1.8rem;min-width:34px}
+.x-footer button:disabled{opacity:.45;cursor:default}
+.x-jump{z-index:4;position:absolute;right:12px;top:48px;width:min(438px,calc(100% - 24px));max-height:70dvh;display:flex;flex-direction:column;background:#212124;border:1px solid #48464d;padding:16px;box-shadow:0 8px 35px #000a;border-radius:10px}
+.x-jump>div{margin-top:12px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:5px}
+.x-jump button{background:#313136;min-height:38px;border-radius:4px;font-size:.87rem}
+.x-jump .done{color:#8bdfbb}.x-jump .miss{color:#ffaaa9}
+.x-jump [aria-current=page]{background:#d8c1ff;color:#23193a}
+.extreme .slide-settings button.x-grid{color:white}
+.extreme .x-retry{display:block;margin:12px auto}
+.readhead .x-open{color:#e1caff;padding:0 9px;align-self:center;font-size:.93rem;font-weight:650}
+@media(max-width:760px) and (orientation:portrait){
+ .x-footer{flex-direction:column;gap:6px;padding-top:0}
+ .x-footer .slide-buttons{width:100%}
+ .x-tools{justify-content:space-between;gap:6px;width:100%}
+ .extreme .slide-title b{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .x-footer{padding:3px 8px;gap:10px;justify-content:space-evenly}
+ .x-tools{gap:7px}
+ .x-footer .slide-buttons{width:32%;gap:7px}
+ .x-footer .slide-buttons button{min-height:36px}
+ .x-tools button,.x-tools{font-size:.85rem}
+}
+@media(max-width:600px){.readhead .x-open{font-size:.85rem;padding:0 5px}.has-speaker .nowpage b{font-size:.78rem}}
+@media(max-width:420px){.readhead .x-open{display:none}}
+.extreme .x-page button.x-patch.opened{background:transparent;box-shadow:inset 0 0 0 1px #ac97f06b}
+.extreme .x-page button.x-patch.opened.wrong{box-shadow:inset 0 -3px #fd5569;background:#fa35511c}
+.extreme .x-page button.x-patch.opened.right{box-shadow:inset 0 -2px #1baf81}
+.extreme .x-page button.x-patch.opened.selected{outline:2px solid #f79d00;outline-offset:-1px;box-shadow:none;background:#ffc8001a;z-index:1}
+.extreme .slide-buttons{width:min(45%,475px);gap:8px}
+.extreme .slide-buttons .x-rest{flex:1.3;background:#35323f;font-size:.93rem;color:#f2eaff}
+.extreme .x-count{white-space:nowrap;color:#e6defe}
+.extreme .x-all,.extreme .x-hide{white-space:nowrap}
+.extreme .x-footer{gap:16px}
+@media(max-width:900px){
+ .extreme .x-footer{flex-direction:column;gap:4px;padding-block:4px 8px}
+ .extreme .slide-buttons{width:min(100%,500px)}
+ .extreme .x-tools{width:min(100%,500px);gap:4px;justify-content:space-between}
+ .extreme .x-tools button,.extreme .x-count{font-size:.87rem}
+ .extreme .x-tools .x-prev,.extreme .x-tools .x-next{min-width:24px;font-size:1.55rem}
+}
+@media(max-height:540px) and (min-width:650px){
+ .extreme .x-footer{flex-direction:row;padding:3px 7px}
+ .extreme .x-tools{width:50%;max-width:390px}
+ .extreme .slide-buttons{width:47%;gap:4px}
+ .extreme .slide-buttons button,.extreme .slide-buttons .x-rest{font-size:.88rem}
+}
+
