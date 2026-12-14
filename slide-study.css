@@ -1,0 +1,60 @@
+.slide-menu{margin:16px 0 26px;padding:20px 0 6px;border-block:1px solid #363639}
+.slide-menu h2{font-size:1.3rem;margin:0}
+.slide-menu p{font-size:1rem;color:#ccc;margin:.35rem 0 1rem}
+.slide-link{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;border-bottom:1px solid #2a2a2d;font-size:1rem}
+.slide-link span{color:#b7b7bc;font-size:.93rem;white-space:nowrap}
+.slide-menu>.slide-link{background:#ffdc52;border-radius:9px;padding:12px 18px;margin-bottom:6px}
+.slide-menu>.slide-link,.slide-menu>.slide-link span{color:#181610;font-weight:700}
+.slide-menu>div{display:grid;grid-template-columns:1fr 1fr;gap:0 30px}
+.slide-menu>div .slide-link:hover strong{color:#ffdf69}
+.slide-study{position:fixed;inset:0;z-index:45;display:grid;grid-template-rows:auto 3px auto minmax(0,1fr) auto;background:#101011;color:#fafafa;height:100dvh}
+body:has(.slide-study){overflow:hidden}
+.slide-study [hidden]{display:none!important}
+.slide-study button{font:650 1rem Pret,sans-serif;border:0;background:transparent;color:inherit;padding:0;cursor:pointer}
+.slide-head{display:flex;align-items:center;gap:16px;padding:0 18px;height:48px;background:#0a0a0b;font-size:.94rem;white-space:nowrap}
+.slide-exit{display:inline-flex;align-items:center;font-size:1.8rem;gap:6px;height:40px;font-weight:500}
+.slide-exit span{font-size:.94rem}
+.slide-title{overflow:hidden;text-overflow:ellipsis;flex:1;color:#ccc}
+.slide-head b{font-weight:600;font-variant-numeric:tabular-nums}
+.slide-head .slide-zoom,.slide-head .slide-options{padding:0 6px;height:38px;font-size:.94rem}
+.slide-meter{background:#29292e}
+.slide-meter i{display:block;height:100%;background:#ffda43}
+.slide-study h2{text-align:center;font-size:clamp(1rem,2.4dvh,1.4rem);line-height:1.4;margin:0;padding:10px 16px}
+.slide-window{display:flex;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;background:#080808;scrollbar-width:thin;align-items:flex-start}
+.slide-window>div{margin:auto;padding:20px;text-align:center}
+.slide-missing a{display:block;margin:16px;color:#ffdc52}
+.slide-window .slide-page{position:relative;display:block;flex:none;margin:auto;min-height:0;border-radius:0;cursor:pointer;line-height:0;max-width:none}
+.slide-page canvas{display:block;width:100%;height:100%}
+.slide-mask{display:grid;place-items:center;position:absolute;background:#22212a;border-radius:2px;outline:1.5px solid #f6c728;container-type:size}
+.slide-mask:after{content:'?';font-size:min(70cqh,65cqw,23px);line-height:1;font-weight:800;color:#ffdb48}
+.slide-page.answer .slide-mask{background:transparent;outline:2px solid #eb9312;box-shadow:0 0 0 1px white}
+.answer .slide-mask:after{content:none}
+.slide-bottom{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 14px max(10px,env(safe-area-inset-bottom))}
+.slide-buttons{display:flex;gap:12px;width:min(100%,500px)}
+.slide-buttons button{flex:1;border-radius:10px;min-height:48px}
+.slide-buttons .turn-slide{background:#ffdc52;color:#171303}
+.slide-buttons .again-slide{background:#482429;color:#ffb2b5}
+.slide-buttons .know-slide{background:#163f34;color:#9bf5ca}
+.slide-buttons button:disabled{opacity:.4;cursor:default}
+.slide-stats{display:flex;justify-content:space-around;gap:12px;width:min(100%,500px);font-size:.9rem;font-variant-numeric:tabular-nums}
+.slide-stats span:first-child{color:#9bf5ca;order:1}
+.slide-stats span:last-child{color:#ffb2b5}
+.slide-settings{position:absolute;top:46px;right:12px;z-index:4;display:flex;flex-direction:column;background:#212124;border:1px solid #45454b;border-radius:12px;box-shadow:0 8px 35px #000a;padding:10px 18px;max-width:calc(100% - 24px);max-height:75dvh;overflow:auto}
+.slide-settings>*{display:flex;gap:8px;align-items:center;min-height:44px}
+.slide-settings input{accent-color:#ffdc52;width:18px;height:18px}
+.slide-settings button{color:#fda9b6}
+@media(max-width:760px){
+ .slide-menu>div{grid-template-columns:1fr}
+ .slide-link{min-height:48px}
+ .slide-head{padding:0 10px;gap:8px;font-size:.88rem}
+ .slide-title span,.slide-head .slide-exit span{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .slide-head{height:35px}
+ .slide-study h2{padding:4px 12px;font-size:1rem}
+ .slide-bottom{padding:5px 10px;flex-direction:row;justify-content:center;gap:20px}
+ .slide-buttons{width:min(50%,390px)}
+ .slide-buttons button{min-height:36px}
+ .slide-stats{width:auto}
+ .slide-settings{top:35px}
+}

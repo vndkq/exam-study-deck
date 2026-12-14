@@ -1,11 +1,13 @@
+import {slideStudy,slideMenu} from './slide-study.mjs?v=21';
 import {chooser} from './speaker.mjs?v=20';
 import {esc, norm, compact} from './core.mjs';
 import {prepareRound, currentItem, recordAttempt, updateInitialDeck} from './practice.mjs?v=10';
 import {renderTable, readTableEntry, tableResult} from './equipment-table.mjs';
 import {listInputs, listResult} from './equipment-list.mjs';
 
-export function createEquipment({main, data, saved, save, wrap, heading, link, readRoute, redraw, sourceActions, ready, renderFigure}){
+export function createEquipment({main, data, saved, save, wrap, heading, link, readRoute, redraw, sourceActions, ready, renderFigure,getSource,pdfCanvas,notify}){
  const units=data.units;
+ const slides=slideStudy({main,units,saved,save,readRoute,getSource,sourceActions,ready,redraw,pdfCanvas,notify});
  const priority={expanded:2,recall:1};
  const byId=new Map(units.map(unit=>[unit.id,unit]));
  const examKeys=units.flatMap(unit=>unit.questions.map(q=>q.id));
@@ -67,8 +69,8 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
     return '<div>'+link('<span><strong>'+esc(unit.short)+'</strong><span class="desc">'+set.length+'문항 · 나열형 '+lists+'문항 · 그림 '+visuals+'문항</span></span>',
      learnRoute('learn',unit.id),'episode deck-link')+coverage(unit)+'</div>';
    });
-   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 시험 범위의 강조 개념, 비교표와 그림')+
-    '<section class="termsetup"><h2>강의별 암기</h2><p>7·11·12강의 지정된 시험 쪽에서 강조한 내용과 핵심 도판으로 구성했습니다.</p><div class="episodes">'+
+   main.innerHTML=wrap(heading('','첨단의료장비 퀴즈','슬라이드 외우기 · 강의별 암기 · 60분 모의시험')+
+    slideMenu(units,saved,link)+'<section class="termsetup"><h2>강의별 암기</h2><p>7·11·12강의 지정된 시험 쪽에서 강조한 내용과 핵심 도판으로 구성했습니다.</p><div class="episodes">'+
     unitLinks.join('')+'</div><div class="after">'+link('전체 '+deck.length+'문항 풀기',learnRoute('learn','all'),'action gold')+'</div></section>'+
     '<section class="termsetup"><h2>60분 모의시험</h2><p>단답형 '+(examSize-examMultiple)+'문항과 5지선다 '+examMultiple+'문항을 풀고, 제출한 뒤 점수와 해설을 확인합니다.</p>'+
     link(ongoing?'모의시험 이어 풀기':'모의시험 열기',learnRoute('exam','all'))+'</section>');return;
@@ -232,8 +234,8 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
   count();if(!r.finished)timer=setInterval(count,1000);
  }
  return {
-  stop(){clearInterval(timer)},
-  show(page,kind,id){if(page!=='play'){index(page);return}if(kind==='exam'){exam();return}if(id==='mistakes'&&!saved(roundsKey('learn',id),null)){location.hash='#/equipment/quiz';return}learn(byId.has(id)||id==='mistakes'?id:'all')}
+  stop(){clearInterval(timer);slides.stop()},
+  show(page,kind,id){if(page==='play'&&kind==='slides'){slides.show(id);return}if(page!=='play'){index(page);return}if(kind==='exam'){exam();return}if(id==='mistakes'&&!saved(roundsKey('learn',id),null)){location.hash='#/equipment/quiz';return}learn(byId.has(id)||id==='mistakes'?id:'all')}
  }
 }
 
