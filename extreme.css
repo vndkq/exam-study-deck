@@ -1,4 +1,15 @@
 .extreme-menu{margin-bottom:5px}
+.extreme [hidden],.extreme.editing .x-footer,.extreme.editing .x-page .x-patch{display:none!important}
+.extreme .x-patch{container-type:size}
+.extreme .x-patch:not(.opened)::before{content:attr(data-number);font-size:min(17px,55cqh,52cqw);font-weight:650;line-height:1;color:#e1d8f7;position:absolute;inset:0;display:grid;place-items:center}
+.extreme.editing .slide-head{pointer-events:none;opacity:.6}
+.extreme .x-layer{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+.extreme .x-layer i{position:absolute;background:#35204baa;outline:1px solid #ba94ff;pointer-events:none}
+.extreme .x-editbar{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 4px;flex-wrap:wrap;font-size:.9rem}
+.extreme .x-editbar button{background:#35323f;color:white;padding:8px 12px;border-radius:6px;min-height:36px}
+.extreme .x-editbar button:last-child{background:#d0b8ff;color:#241338}
+.extreme .x-editbar button:disabled{opacity:.45}
+.extreme .x-tools .x-draw{color:#d0b8ff}
 .extreme-menu>.slide-link{background:#cfbafa;color:#1f1035}
 .extreme-menu+.slide-menu{border-top:0;margin-top:0}
 .slide-study.extreme{grid-template-rows:auto 3px minmax(0,1fr) auto}

@@ -1,4 +1,4 @@
-import {extremeStudy,extremeMenu} from './extreme.mjs?v=22';
+import {extremeStudy,extremeMenu} from './extreme.mjs?v=23';
 import {slideStudy,slideMenu} from './slide-study.mjs?v=21';
 import {chooser} from './speaker.mjs?v=20';
 import {esc, norm, compact} from './core.mjs';

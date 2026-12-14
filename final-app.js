@@ -1,5 +1,5 @@
 import {mountSpeaker,lectureMarks,connectFiles} from './speaker.mjs?v=20';
-import {createEquipment} from './equipment.mjs?v=22';
+import {createEquipment} from './equipment.mjs?v=23';
 import {linkedFile,sourceActions,wireSourceActions} from './source-binding.mjs';
 import {prepareRound,currentItem,recordAttempt,termAndPictureBank,adoptTermProgress,answerForms} from './practice.mjs?v=10';
 import {buildBank,sessionId} from './recall.mjs';
