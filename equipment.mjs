@@ -1,3 +1,4 @@
+import {chooser} from './speaker.mjs?v=20';
 import {esc, norm, compact} from './core.mjs';
 import {prepareRound, currentItem, recordAttempt, updateInitialDeck} from './practice.mjs?v=10';
 import {renderTable, readTableEntry, tableResult} from './equipment-table.mjs';
@@ -39,30 +40,41 @@ export function createEquipment({main, data, saved, save, wrap, heading, link, r
    '<p>'+itemLinks(covered)+'</p></details>';
  }
  function rows(mode){
-  return units.map(unit=>'<section class="equipment-row"><h2>'+esc(unit.short)+'</h2><p class="small muted">강의 PDF '+unit.count+'쪽 · 지정 '+unit.pages.length+'쪽</p>'+
-   (mode==='scope'?'<details class="topic block"><summary>지정 범위 보기</summary>'+unit.topics.map((topic,i)=>link(esc(topic.name)+' <small>'+esc(compact(topic.pages))+'쪽</small>',readRoute(unit.id,'scope',i),'')).join('')+'</details>':'')+
-   '<div class="actions">'+link(mode==='scope'?'중요 쪽 열기':'원본 열기',readRoute(unit.id,mode))+
-   link('이 강의 문제 풀기',learnRoute('learn',unit.id))+'</div>'+sourceActions(unit)+'</section>').join('');
+  const scope=mode==='scope';
+  const rowsFor=group=>group.map(unit=>{
+   const voice=!!unit.lesson.date;
+   const count=Object.values(unit.lesson.entries).filter(e=>e.time).length;
+   const pages=unit.pages.length+'쪽';
+   return '<section class="equipment-row lecture-row"><div><span class="lecture-no">'+unit.lecture+'강</span><h2>'+esc(unit.short)+'</h2></div>'+
+    '<p class="muted">원본 '+unit.count+'쪽 · '+(voice?'전사 '+count+'쪽 · 강조와 반복 '+pages:'지정 범위 '+pages)+'</p>'+
+    (scope?'<details class="topic block"><summary>주제별 쪽수 보기</summary>'+unit.topics.map((topic,i)=>link(esc(topic.name)+' <small>'+esc(compact(topic.pages))+'쪽</small>',readRoute(unit.id,'scope',i),'')).join('')+'</details>':'')+
+    '<div class="actions">'+link(scope?(voice?'강조와 반복 보기':'지정 범위 보기'):(voice?'발표자 노트 열기':'강의 열기'),readRoute(unit.id,mode))+
+    (voice&&!scope?link('강조와 반복 보기',readRoute(unit.id,'scope')):voice?'':link('이 강의 문제 풀기',learnRoute('learn',unit.id)))+'</div>'+sourceActions(unit)+'</section>';
+  }).join('');
+  const narrated=units.filter(u=>u.lesson.date);
+  return (units.some(u=>!u.files?.length)?'<div class="lecture-connect">'+chooser()+'<span>여러 파일을 한 번에 선택할 수 있어요. 이 브라우저에만 저장됩니다.</span></div>':'')+
+   '<h2 class="lecture-heading">'+(scope?'강의 중 강조하거나 반복한 내용':'발표자 노트')+'</h2>'+rowsFor(narrated)+
+   '<h2 class="lecture-heading">'+(scope?'교수님 지정 시험 범위':'강의자료와 복습 필기')+'</h2>'+rowsFor(units.filter(u=>!u.lesson.date));
  }
  function index(page){
   if(page==='all'||page==='scope'){
-   main.innerHTML=wrap(heading('',page==='all'?'단원별 파일 열람':'중요 범위만 열람',page==='scope'?'교수님이 지정한 PDF 쪽을 원본 순서로 엽니다.':'강의별 원본과 퀴즈를 엽니다.')+'<div class="filelist">'+rows(page)+'</div>');ready();return;
+   main.innerHTML=wrap(heading('',page==='all'?'단원별 파일 열람':'중요 범위만 열람',page==='scope'?'8–10강의 강의 필기와 7·11·12강의 지정 범위를 구분했습니다.':'슬라이드를 넘기면 해당 쪽의 필기와 전사가 함께 바뀝니다.')+'<div class="filelist">'+rows(page)+'</div>');ready();return;
   }
   if(page==='quiz'){
    const round=saved(roundsKey('exam','all'),null),ongoing=round&&!round.finished&&round.keys.every(id=>eligibleExam.has(id));
-   const unitLinks=units.map(unit=>{
+   const unitLinks=units.filter(u=>u.questions.length||u.practice?.length).map(unit=>{
     const set=pool(unit.id),visuals=set.filter(q=>q.visual).length,lists=set.filter(q=>q.list).length;
     return '<div>'+link('<span><strong>'+esc(unit.short)+'</strong><span class="desc">'+set.length+'문항 · 나열형 '+lists+'문항 · 그림 '+visuals+'문항</span></span>',
      learnRoute('learn',unit.id),'episode deck-link')+coverage(unit)+'</div>';
    });
    main.innerHTML=wrap(heading('','첨단의료장비 퀴즈',deck.length+'문항 · 시험 범위의 강조 개념, 비교표와 그림')+
-    '<section class="termsetup"><h2>강의별 암기</h2><p>지정된 시험 쪽에서 강조한 내용과 핵심 도판으로 구성했습니다.</p><div class="episodes">'+
+    '<section class="termsetup"><h2>강의별 암기</h2><p>7·11·12강의 지정된 시험 쪽에서 강조한 내용과 핵심 도판으로 구성했습니다.</p><div class="episodes">'+
     unitLinks.join('')+'</div><div class="after">'+link('전체 '+deck.length+'문항 풀기',learnRoute('learn','all'),'action gold')+'</div></section>'+
     '<section class="termsetup"><h2>60분 모의시험</h2><p>단답형 '+(examSize-examMultiple)+'문항과 5지선다 '+examMultiple+'문항을 풀고, 제출한 뒤 점수와 해설을 확인합니다.</p>'+
     link(ongoing?'모의시험 이어 풀기':'모의시험 열기',learnRoute('exam','all'))+'</section>');return;
   }
-  main.innerHTML='<section class="detail"><div class="detail-cover equipment-cover"><div class="detail-caption"><span>기말고사</span><h1>첨단의료장비</h1><p>정밀의학 · 유전자치료 · AI 바이오 및 혁신신약플랫폼</p></div></div><div class="detail-body"><h2>학습하기</h2><div class="thumbgrid">'+
-   [['단원별 파일 열람','강의 3개','all'],['중요 범위만 열람',data.pageCount+'쪽','scope'],['기말 퀴즈','암기 '+deck.length+'문항','quiz']].map(([name,desc,to])=>link('<img src="art/tech-cover.webp" alt=""><strong>'+name+'</strong><small>'+desc+'</small>','#/equipment/'+to,'episode studytile')).join('')+
+  main.innerHTML='<section class="detail"><div class="detail-cover equipment-cover"><div class="detail-caption"><span>기말고사</span><h1>첨단의료장비</h1><p>7–12강 · 강의자료와 발표자 노트</p></div></div><div class="detail-body"><h2>학습하기</h2><div class="thumbgrid">'+
+   [['단원별 파일 열람','강의 6개','all'],['중요 범위만 열람','강의 강조와 지정 범위','scope'],['기말 퀴즈','암기 '+deck.length+'문항','quiz']].map(([name,desc,to])=>link('<img src="art/tech-cover.webp" alt=""><strong>'+name+'</strong><small>'+desc+'</small>','#/equipment/'+to,'episode studytile')).join('')+
    '</div>'+(data.schedule?'<p class="equipment-info">'+esc(data.schedule)+'</p>':'')+'</div></section>';
  }
  function feedback(q,entry,correct){

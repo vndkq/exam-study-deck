@@ -1,0 +1,65 @@
+.lecture-heading{margin:1.85rem 0 .25rem;font-size:1.12rem;color:#d3bafb}
+.lecture-row>div:first-child,.lecture-connect{display:flex;align-items:center;gap:.75rem}
+.lecture-row .lecture-no{font-weight:600;font-variant-numeric:tabular-nums;min-width:2.35rem;color:#aaa;font-size:.94rem}
+.lecture-row h2{font-size:1.24rem;margin:0}
+.lecture-row>p{font-size:.94rem;margin:.5rem 0}
+.lecture-row .actions a:first-child,.lecture-connect .lecture-picker{background:#eee9f9;color:#211d2a;border-color:transparent;font-weight:700}
+.lecture-connect{flex-wrap:wrap;margin-top:1rem;line-height:1.45;font-size:.9rem;color:#bbb}
+.pdfroom .readpanel{z-index:7}
+.pdfroom .speaker-toggle,.pdfroom #speaker button{background:none;border:0;color:#e0e0e0;cursor:pointer;font:600 .875rem Pret,sans-serif}
+.pdfroom .speaker-toggle{padding:0 10px;align-self:center;min-height:32px;border-radius:6px;margin-right:5px}
+.pdfroom .speaker-toggle[aria-expanded=true]{background:#382c4d;color:#efdfff}
+.pdfroom .emphasis-box.ink{border:2px solid #ee8d16;background:#ffdf372b;box-shadow:0 0 0 1px #fff8,inset 0 0 0 1px #fff6}
+.has-speaker .em-toggle[aria-pressed=true]{background:#3a2b11;border-color:#9a7735}
+.has-speaker .em-toggle[aria-pressed=true] i{border-color:#ffc755}
+.pdfroom.has-speaker .viewport{display:flex;flex-direction:column}
+.pdfroom.has-speaker .sheet{flex:none;margin-block:auto}
+.pdfroom.speaker-open:not(.clean){grid-template-columns:minmax(0,1fr) clamp(315px,28vw,455px)}
+.speaker-open .readhead{grid-column:1/-1}
+.speaker-open .dockarea{grid-column:1;grid-row:3}
+.speaker-open .viewport{grid-column:1;grid-row:2}
+.speaker-open.clean .viewport{grid-row:1}
+#speaker{grid-column:2;grid-row:2/4;display:flex;flex-direction:column;min-height:0;min-width:0;background:#1b1b1e;border-left:1px solid #38383d;word-break:keep-all;overflow-wrap:anywhere;color:#eee;font-size:1rem}
+#speaker[hidden],.clean #speaker,#speaker [hidden]{display:none}
+.speaker-head{display:flex;align-items:center;gap:.55rem;padding:6px 14px 6px 18px;border-bottom:1px solid #343438}
+.speaker-head span,#speaker small,.transcript-head span{font-size:.83rem;color:#b9b9c1}
+.speaker-head span{margin-right:auto}
+.pdfroom #speaker .hide-note{font-size:1.5rem;width:30px}
+.speaker-head button{height:34px}
+.speaker-body{padding:18px;overflow:auto;overscroll-behavior:contain;line-height:1.72;scrollbar-width:thin}
+.handnote{border-inline-start:3px solid #bdb0ff;padding:0 0 0 14px}
+.handnote b{color:#d4c7ff;margin-right:10px;font-size:.94rem}
+.handnote[data-tag="강조"],.handnote[data-tag="반복"]{border-color:#ffcd5a}
+.handnote[data-tag="강조"] b,.handnote[data-tag="반복"] b{color:#ffda83}
+#speaker p{margin:.45em 0 .8em;font-size:1rem;line-height:1.7;white-space:pre-line}
+.pdfroom #speaker .show-region{color:#ffda83;padding:0 0 3px}
+.transcript-head{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;flex-wrap:wrap;margin:1.25rem 0 .45rem;padding-top:1rem;border-top:1px solid #3b3b3e}
+.transcript-head h3{font-size:1rem;margin:0}
+#speaker .speech,#speaker .no-voice{color:#d4d4dc}
+#speaker .speech mark{background:#ffe3764a;color:#ffea9b}
+.speech small{display:block;line-height:1.55;margin-top:.45rem}
+.my-note{display:block;border-top:1px solid #3b3b3e;padding-top:1rem;margin-top:1.3rem}
+#speaker textarea,#speaker input[type=search]{display:block;width:100%;border:1px solid #515157;border-radius:6px;padding:10px;color:white;background:#111;font:inherit;resize:vertical;margin:.45rem 0}
+.note-search a{display:block;border-bottom:1px solid #38383d;padding:10px 0;color:#ddd}
+.note-search b,.nearby a{color:#dfcaff}
+#speaker .nearby{display:flex;gap:10px;flex-wrap:wrap;font-size:.92rem}
+@media(max-width:900px) and (orientation:landscape){
+ .pdfroom.speaker-open:not(.clean){grid-template-columns:minmax(0,1fr) 36vw}
+ .speaker-body{padding:12px}
+}
+@media(orientation:portrait){
+ .pdfroom.speaker-open:not(.turned):not(.clean){grid-template-columns:100%;grid-template-rows:40px minmax(0,1fr) 48px minmax(0,45%)}
+ .pdfroom.speaker-open:not(.turned) #speaker{grid-row:4;grid-column:1;border-left:none;border-top:1px solid #373737}
+ .pdfroom.speaker-open.turned:not(.clean){grid-template-columns:minmax(0,1fr) 36dvh}
+}
+@media(max-width:600px){
+ .speaker-toggle span,.has-speaker .nowpage span{display:none}
+ .pdfroom .speaker-toggle{padding-inline:7px}
+ .speaker-body{padding:14px 16px}
+ .speaker-head{padding:3px 12px 3px 16px}
+ .lecture-row h2{font-size:1.12rem}
+}
+@media(max-width:370px){.pdfroom .readdock{gap:1px;padding-inline:2px}.pdfroom .readdock .iconbtn{width:33px;min-width:33px}}
+
+
+#speaker .speech strong{color:#fff0bb;font-weight:700}
