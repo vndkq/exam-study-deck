@@ -1,0 +1,30 @@
+.exam-index{margin:20px 0 36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px 32px;align-items:start;word-break:keep-all;overflow-wrap:anywhere}
+.exam-index section{min-width:0;border-top:1px solid #45434b;padding:16px 0}
+.exam-unit{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.exam-unit img{width:56px;height:62px;object-fit:cover;border-radius:6px}
+.exam-unit small,.exam-index a small,.exam-card small,.speech small{color:#bdb6cc;font-size:.81rem}
+.exam-unit h2{margin:4px 0 0;font-size:1.14rem}
+.exam-unit .exam-key{margin-left:auto;background:#eee6ff;color:#251335;border-radius:7px;padding:12px;font-weight:750;font-size:.9rem}
+.exam-index summary,.exam-index details a{display:block;padding:12px 2px;border-top:1px solid #ffffff18;font-size:.92rem;line-height:1.55}
+.exam-index summary{color:#d0cbd8;list-style:none}
+.exam-index summary:after{content:'+';float:right}
+.exam-index details[open]>summary{color:#dac3ff}
+.exam-index details[open]>summary:after{content:'−'}
+.exam-index a.question-row{display:grid;grid-template-columns:38px 1fr;color:#f0edf3;align-items:baseline}
+.question-row b{color:#cca6ff;font-size:.8rem;margin-right:3px}
+.exam-index details a:hover{background:#29232f}
+#speaker .exam-card{padding:15px;word-break:keep-all;overflow-wrap:anywhere}
+#speaker .exam-card .handnote{margin-bottom:20px;padding-left:10px}
+#speaker .exam-card .handnote p,#speaker .exam-answer p,#speaker .exam-review{font-size:.93rem;line-height:1.65;color:#e5dff0;margin:6px 0}
+#speaker .exam-card h3{font-size:1.04rem;line-height:1.58;color:white;margin-top:5px}
+#speaker .exam-answer summary,#speaker .exam-card button.pin-point{padding:11px 0;font-size:.9rem;color:#dfc6ff;border-top:1px solid #ffffff24;border-bottom:0}
+#speaker .exam-card a{display:block;text-align:center;margin-top:5px;line-height:1.5;border-radius:6px}
+#speaker .exam-review{padding:0 4px}
+#speaker .exam-card~.speech{margin:12px 0 20px}
+#speaker .exam-card~.speech p{margin-top:6px}
+#speaker .exam-card~.speech summary{font-size:.85rem}
+@media(max-width:360px){.exam-unit img{width:39px;height:49px}.exam-unit h2{font-size:1rem}.exam-unit .exam-key{font-size:.79rem;padding:10px 6px}}
+
+#speaker .exam-card{display:block}
+#speaker .exam-card h3{margin:5px 0 12px}
+.priorities>p a{color:#dfc6ff;text-decoration:underline}

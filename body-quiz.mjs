@@ -1,4 +1,4 @@
-import {buildPriorities,priorityMenu} from './body-priority.mjs?v=33';
+import {buildPriorities,priorityMenu} from './body-priority.mjs?v=34';
 import {esc} from './core.mjs';
 import {createQuestionPlayer} from './question-player.mjs?v=28';
 import {slideStudy} from './slide-study.mjs?v=30';

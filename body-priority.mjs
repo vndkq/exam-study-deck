@@ -105,7 +105,7 @@ export function priorityMenu(data,status){
    run('learn','theme'+t.i,'테마 퀴즈 '+t.rows.length+'문항')+'</nav><small>1티어 '+first+'개　2티어 '+(t.rows.length-first)+'개</small></article>';
  };
  return '<div class="priorities"><div class="rank-heading"><h2>기말 출제 예상</h2><span>52문항 기준</span></div>'+
-  '<p>슬라이드 '+data.pages+'장에 보라색으로 '+data.cards.length+'개를 표시했어요. 실선은 먼저 외울 핵심, 점선은 함께 나올 수 있는 내용입니다.</p>'+
+  '<p>슬라이드 '+data.pages+'장으로 만든 '+data.cards.length+'문항입니다. <a href="#/body/scope">기말 핵심 노트 76쪽</a>에서는 시험 언급과 암기 지시가 있는 부분을 보라색 실선으로, 범위에서 고른 연습 부분을 점선으로 표시합니다.</p>'+
   '<div class="rank-weights">'+data.units.map(g=>'<div>'+esc(g.title)+'<b>'+g.expected+'</b></div>').join('')+'</div>'+
   start('tier1','1티어 · 필수 암기')+start('tier2','2티어 · 잠재 출제')+
   '<div class="rank-foot">'+run('learn','forecast','예상 배분 52제 풀기 →')+'<span>글리파틱 2문항 외에는 학습용 추정치입니다.</span></div>'+

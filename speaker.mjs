@@ -1,3 +1,4 @@
+import {examPanel} from './exam-notes.mjs?v=34';
 import {esc as h,get,putBatch} from './core.mjs';
 import {parseLecture,textHash,transcriptSlice} from './lecture-text.mjs';
 import {verifiedFile} from './source-binding.mjs';
@@ -77,9 +78,9 @@ function priorityText(text,points,highlights=[]){
  }
  return marked.replace(/^\*\s+/,'• ').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
 }
-export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}){
+export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[],exam}){
  const points=(u.priorityPages?.[p]||[]).filter(pt=>marks.some(m=>m.pid===pt.id));
- const lesson=u.lesson||(!points.length?null:{entries:{[p]:{p,tag:'기말 범위',note:'글리파틱 경로 그림에서 교환되는 액체와 물 통로를 구별합니다.'}}});
+ const lesson=u.lesson||(!exam&&!points.length?null:{entries:{[p]:{p,tag:'기말 범위',note:'글리파틱 경로 그림에서 교환되는 액체와 물 통로를 구별합니다.'}}});
  if(!lesson)return;
  const entry=lesson.entries[p],video=!!lesson.video,manuscript=lesson.manuscript,body=video||!!manuscript,live=body||!!lesson.date;
  const passages=entry?.passages||[];
@@ -105,19 +106,28 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
  const jump=(n,title)=>'<a href="'+h(route(u.id,'all','all',n))+'">'+title+'</a>';
  const before=Object.keys(lesson.entries).map(Number).findLast(n=>n<p);
  const after=Object.keys(lesson.entries).map(Number).find(n=>n>p);
- const label=entry?.tag;
+ const label=u.exam?'슬라이드 요약':entry?.tag;
  const missing=manuscript&&!video?'이 부분은 첨부 강의록이 끝난 뒤의 슬라이드입니다.':video?(entry?.time?'이 구간에서는 별도 음성 설명을 확인하지 못했습니다.':'영상에서 이 슬라이드에 해당하는 구간을 확인하지 못했습니다.'):lesson.assigned?(entry?'녹취에서 이 부분을 확인하기 어려워 지정 슬라이드로 정리했습니다.':'이 페이지와 일치하는 발언을 확인하지 못했습니다.'):live?(p>lesson.end?'제공된 전사본은 '+lesson.end+'쪽에서 끝납니다.':'이 쪽에 대응하는 전사 문단을 찾지 못했습니다.'):'이 쪽에는 연결된 퀴즈 해설이 없습니다.';
  const source=passages.length?u.week+'주차 첨부 강의록':manuscript&&!video?'원본 슬라이드':video?(entry?.from===entry?.to&&entry?.time?entry.time:u.week+'주차 강의 영상'):entry?.time?dateLabel(lesson.date)+(lesson.assigned&&u.pages.includes(p)?' · 시험 범위':''):lesson.assigned?'슬라이드':live?'슬라이드 별표':'퀴즈 해설';
- pane.innerHTML='<div class="speaker-head"><strong>'+(live?'발표자 노트':'복습 필기')+'</strong><span>'+p+'쪽</span><button type="button" title="강의 필기 검색" class="find-note">검색</button><button type="button" aria-label="노트 닫기" class="hide-note">×</button></div>'+
+ pane.innerHTML='<div class="speaker-head"><strong>'+(exam?'시험 노트':live?'발표자 노트':'복습 필기')+'</strong><span>'+p+'쪽</span><button type="button" title="강의 필기 검색" class="find-note">검색</button><button type="button" aria-label="노트 닫기" class="hide-note">×</button></div>'+
   '<div class="speaker-body"><div class="note-search" hidden><input aria-label="강의 필기와 전사 검색" placeholder="이 강의에서 검색" type="search"><div></div></div><div class="note-content">'+
-  (entry?'<section class="handnote" data-tag="'+h(label)+'"><div><b>'+h(label)+'</b><small>'+h(source)+'</small></div><p>'+h(entry.note)+'</p>'+
+  (exam?examPanel(u,exam):entry?'<section class="handnote" data-tag="'+h(label)+'"><div><b>'+h(label)+'</b><small>'+h(source)+'</small></div><p>'+h(entry.note)+'</p>'+
    (regions.length?'<button type="button" class="show-region">표시된 부분 확대</button>':'')+'</section>':'')+
   (body&&entry?.reference?'<div class="recording-reference"><b>강의 외 참고</b> '+h(entry.reference.text)+' <a target="_blank" rel="noopener noreferrer" href="'+h(entry.reference.url)+'">'+h(entry.reference.name)+'</a></div>':'')+
-  (passages.length?'<div class="transcript-head"><h3>강의록</h3><span>소제목 시작 시각</span></div><div class="speech"></div>':live&&entry?.time&&(!body||entry.to>entry.from)?'<div class="transcript-head"><h3>'+(video?'강의록 <small>자동 전사</small>':entry.summary?'발언 요지':'강의 전사')+'</h3><span>'+(video?'':'구간 시작 ')+h(entry.time)+'</span></div><div class="speech"></div>':
+  (exam?'':passages.length?'<div class="transcript-head"><h3>강의록</h3><span>소제목 시작 시각</span></div><div class="speech"></div>':live&&entry?.time&&(!body||entry.to>entry.from)?'<div class="transcript-head"><h3>'+(video?'강의록 <small>자동 전사</small>':entry.summary?'발언 요지':'강의 전사')+'</h3><span>'+(video?'':'구간 시작 ')+h(entry.time)+'</span></div><div class="speech"></div>':
    '<p class="no-voice">'+(!entry||live?missing:'이 강의는 강의자료와 퀴즈 해설을 바탕으로 정리했습니다.')+'</p>')+
-  (!entry?'<nav class="nearby">'+(before?jump(before,'이전 필기 '+before+'쪽'):'')+(after?jump(after,'다음 필기 '+after+'쪽'):'')+'</nav>':'')+
+  (!entry&&!exam?'<nav class="nearby">'+(before?jump(before,'이전 필기 '+before+'쪽'):'')+(after?jump(after,'다음 필기 '+after+'쪽'):'')+'</nav>':'')+
   '<label class="my-note">내 필기<textarea rows="2" maxlength="5000" placeholder="이 쪽에 메모하기">'+h(saved(key,''))+'</textarea><small>이 브라우저에 자동 저장</small></label></div></div>';
  const find=s=>pane.querySelector(s);
+ if(exam){
+  let next=0;
+  find('.pin-point').onclick=e=>{
+   focus(next);
+   room.querySelectorAll('.emphasis-box').forEach((box,i)=>box.classList.toggle('pin-active',i===next));
+   next=(next+1)%exam.boxes.length;
+   if(exam.boxes.length>1)e.currentTarget.textContent='다음 표시 확대 ('+(next+1)+'/'+exam.boxes.length+')';
+  };
+ }
  if(points.length){
   const card=document.createElement('section');card.className='priority-notes';
   card.innerHTML='<h3>출제 포인트 <small>'+points.length+'개</small></h3>'+
@@ -147,7 +157,10 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
  let paragraphs;
  const searchNotes=()=>{
   const q=field.value.trim().toLowerCase().replace(/\s/g,'');
-  const hits=Object.values(lesson.entries).filter(e=>(e.tag+' '+e.note+' '+transcriptSlice(u,e,paragraphs).join(' ')+' '+(e.passages||[]).map(v=>v.chapter+' '+v.text).join(' ')+' '+(e.raw||[]).join(' ')).toLowerCase().replace(/\s/g,'').includes(q));
+  const hits=Object.values(lesson.entries).map(e=>{
+   const r=u.exam?.find(row=>row.p===e.p);
+   return r?{p:e.p,tag:r.type,note:r.q,passages:[r.line,r.extra?.line].filter(Boolean),raw:[r.n,r.ans,r.extra?.n||'']}:u.exam?{...e,tag:''}:e;
+  }).filter(e=>(e.tag+' '+e.note+' '+transcriptSlice(u,e,paragraphs).join(' ')+' '+(e.passages||[]).map(v=>v.chapter+' '+v.text).join(' ')+' '+(e.raw||[]).join(' ')).toLowerCase().replace(/\s/g,'').includes(q));
   results.innerHTML=hits.map(e=>jump(e.p,'<b>'+e.p+'쪽'+(body&&e.time?' · '+h(e.time):lesson.assigned?' · '+h(e.tag):'')+'</b> '+h(e.note.slice(0,72)))).join('')||'<p>일치하는 쪽이 없습니다.</p>';
  };
  field.oninput=searchNotes;
@@ -161,7 +174,19 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
   if(!room.isConnected)return;
   paragraphs=text;
   if(!search.hidden)searchNotes();
+  if(exam&&!video)return;
   const area=find('.speech');if(!area)return;
+  if(exam){
+   const lines=text?transcriptSlice(u,entry,text):[];
+   if(lines.length)area.insertAdjacentHTML('beforeend','<details class="voice-original"><summary>관련 영상 자동 전사 · '+h(entry.time)+'</summary>'+lines.map((line,i)=>'<p><time>'+h(lesson.times[entry.from+i])+'</time>'+h(line)+'</p>').join('')+'</details>');
+   return;
+  }
+  if(u.exam){
+   const title=find('.transcript-head h3');if(title)title.textContent='인접 강의 구간';
+   const lines=passages.length?passages.map(v=>[v.anchor,v.text]):text?transcriptSlice(u,entry,text).map((line,i)=>[lesson.times[entry.from+i],line]):[];
+   area.innerHTML=lines.length?'<details class="voice-original"><summary><time>'+h(lines[0][0])+'</time>전사 보기 · 여러 쪽의 설명이 섞일 수 있습니다</summary>'+lines.map(([time,line])=>'<p><time>'+h(time)+'</time>'+h(line).replaceAll('**','')+'</p>').join('')+'</details>':'';
+   return;
+  }
   if(passages.length){
    const timed=video&&text?transcriptSlice(u,entry,text):[];
    area.innerHTML=passages.map(({text,anchor,chapter,clip,highlights},i)=>{
