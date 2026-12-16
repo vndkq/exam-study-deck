@@ -1,32 +1,3 @@
-// Match the supplied notes locally. Only the slide index and hashes are published.
-async function matchLocal(text,units){
- const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&s!=='---');
- const digest=await textHash(lines);
- if(units.some(u=>u.lesson?.manuscript?.hash===digest))return {id:'notes:'+digest,rows:lines};
- const raw=Array.from(text.matchAll(/\*\*\[(\d\d:\d\d:\d\d) .+?\]\*\* (.+)/g),m=>m[1]+'  '+m[2].trim());
- if(raw.length){
-  const key=await textHash(raw);
-  if(units.some(u=>u.lesson?.rawHash===key))return {id:'notes:'+key,rows:raw};
- }
-}
-export async function restoreLectures(units,db){
- if(!db)return;
- await Promise.all(units.map(async u=>{
-  const l=u.lesson,md=l?.manuscript,hash=md?.hash||l?.rawHash;
-  if(!hash)return;
-  const saved=await get(db,'sources','notes:'+hash).catch(()=>null);
-  if(!saved?.rows)return;
-  const lines=saved.rows;
-  if(md){
-   for(const [i,line] of Object.entries(md.lines)){
-    line.text=lines[i].replace(/^> /,'').replace(/\$/g,'').replace(/\\text\{(.*?)\}/g,'$1')
-     .replace(/\\frac\{(.*?)\}\{(.*?)\}/g,'$1/$2').replaceAll('\\times','×').replaceAll('\\%','%')
-     .replaceAll('_{12}','₁₂').replaceAll('_2','₂').replaceAll('_3','₃').replaceAll('^+','⁺').replaceAll('^-','⁻');
-   }
-  }else for(const e of Object.values(l.entries))if(e.rows)e.raw=e.rows.map(i=>lines[i]);
- }));
-}
-
 import {esc as h,get,putBatch} from './core.mjs';
 import {parseLecture,textHash,transcriptSlice} from './lecture-text.mjs';
 import {verifiedFile} from './source-binding.mjs';
@@ -59,9 +30,7 @@ async function connect(files,units,db,invalidate){
     }catch{}
    }
   }else if(/\.(md|txt)$/i.test(file.name)&&file.size<=1000000){
-   const text=await file.text(),local=await matchLocal(text,units);
-   if(local){sources.push(local);continue}
-   const {paragraphs}=parseLecture(text),hash=await textHash(paragraphs);
+   const {paragraphs}=parseLecture(await file.text()),hash=await textHash(paragraphs);
    const unit=units.find(u=>u.lesson?.hash===hash);
    if(unit){sources.push({id:storageKey(unit),paragraphs});continue}
   }
@@ -69,7 +38,6 @@ async function connect(files,units,db,invalidate){
  }
  if(sources.length)await putBatch(db,{sources});
  ids.forEach(invalidate);
- if(sources.some(s=>s.rows))await restoreLectures(units,db);
  for(const s of sources)if(s.paragraphs)cache.set(s.id,s.paragraphs);
  return [sources.length,skip.length];
 }
@@ -144,7 +112,7 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
  let paragraphs;
  const searchNotes=()=>{
   const q=field.value.trim().toLowerCase().replace(/\s/g,'');
-  const hits=Object.values(lesson.entries).filter(e=>(e.tag+' '+e.note+' '+(e.synopsis||'')+' '+transcriptSlice(u,e,paragraphs).join(' ')+' '+(e.passages||[]).map(v=>v.chapter+' '+(v.text||'')).join(' ')+' '+(e.raw||[]).join(' ')).toLowerCase().replace(/\s/g,'').includes(q));
+  const hits=Object.values(lesson.entries).filter(e=>(e.tag+' '+e.note+' '+transcriptSlice(u,e,paragraphs).join(' ')+' '+(e.passages||[]).map(v=>v.chapter+' '+v.text).join(' ')+' '+(e.raw||[]).join(' ')).toLowerCase().replace(/\s/g,'').includes(q));
   results.innerHTML=hits.map(e=>jump(e.p,'<b>'+e.p+'쪽'+(body&&e.time?' · '+h(e.time):lesson.assigned?' · '+h(e.tag):'')+'</b> '+h(e.note.slice(0,72)))).join('')||'<p>일치하는 쪽이 없습니다.</p>';
  };
  field.oninput=searchNotes;
@@ -154,14 +122,11 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
   find('.speaker-body').scrollTop=0;
   if(!search.hidden){searchNotes();field.focus()}
  };
- if(live)(manuscript?Promise.resolve(null):loadText(u,db)).catch(()=>null).then(text=>{
+ if(live)(manuscript&&!video?Promise.resolve([]):loadText(u,db)).catch(()=>null).then(text=>{
   if(!room.isConnected)return;
   paragraphs=text;
   if(!search.hidden)searchNotes();
   const area=find('.speech');if(!area)return;
-  if(passages.length&&!passages[0].text){
-   area.innerHTML='<p><time>'+h(passages[0].anchor)+'</time>'+h(passages[0].chapter)+'</p><p>우몸 '+h(u.short)+'.md 파일을 선택하면 해당 쪽의 강의록을 볼 수 있습니다.</p>'+chooser('강의록 연결');ready();return;
-  }
   if(passages.length){
    const timed=video&&text?transcriptSlice(u,entry,text):[];
    area.innerHTML=passages.map(({text,anchor,chapter,clip},i)=>{
@@ -172,9 +137,6 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
       timed.map((line,i)=>'<p><time>'+h(lesson.times[entry.from+i])+'</time>'+cue(line)+'</p>').join('')+
       (entry.raw?.length?'<details><summary>교정 전 자동 전사</summary>'+entry.raw.map(line=>'<p>'+h(line)+'</p>').join('')+'</details>':'')+'</details>':'');
    return;
-  }
-  if(entry?.summary&&entry.synopsis){
-   area.innerHTML='<p>'+cue(entry.synopsis)+'</p>'+(entry.raw?.length?'<details class="voice-original"><summary>자동 전사 원문</summary>'+entry.raw.map(s=>'<p>'+h(s)+'</p>').join('')+'</details>':chooser('전사본 연결')+'<small>첨단의료 '+h(lesson.date)+'_압축_원본 녹취록.md</small>');ready();return;
   }
   if(!text){
    area.innerHTML='<p>이 강의의 전사본을 선택하면 원문이 여기에 표시됩니다.</p>'+chooser('전사본 연결')+'<small>첨단의료 '+lesson.date+' transcript.md</small>';
