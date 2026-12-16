@@ -1,7 +1,8 @@
-import {mountSpeaker,lectureMarks,connectFiles} from './speaker.mjs?v=32';
+import {priorityMarks} from './body-priority.mjs?v=33';
+import {mountSpeaker,lectureMarks,connectFiles} from './speaker.mjs?v=33';
 import {attachTranscripts} from './body-transcripts.mjs?v=31';
 import {createEquipment} from './equipment.mjs?v=32';
-import {createBodyQuiz} from './body-quiz.mjs?v=32';
+import {createBodyQuiz} from './body-quiz.mjs?v=33';
 let bodyQuiz;
 import {linkedFile,sourceActions,wireSourceActions} from './source-binding.mjs';
 import {prepareRound,currentItem,recordAttempt,termAndPictureBank,adoptTermProgress,answerForms} from './practice.mjs?v=10';
@@ -63,7 +64,9 @@ async function readPage(u,mode,topic,request,token){
  let k=u.id+'/'+mode+'/'+topic,savedR=saved('positions'),v=Number(request)||savedR[k],page=ps.includes(v)?v:ps[0],idx=ps.indexOf(page),href=routeRead(u.id,mode,topic,page);
  savedR[k]=page;save('positions',savedR);save('last',{id:u.id,p:page,route:href});
  let notes=t?[t]:u.topics.filter(x=>x.pages.includes(page)),to=(n)=>routeRead(u.id,mode,topic,n);
- const ownPage=saved('ownMarks')[u.id+'/'+page]||[];const marks=[...lectureMarks(u,page),...(teaching.marks[u.id]?.[page]||u.noteMarks?.[page]||[]),...ownPage].filter(m=>!t||m.topics.includes(+topic));let marked=saved('showEmphasis',true);
+ const ownPage=saved('ownMarks')[u.id+'/'+page]||[];const priority=priorityMarks(u,page,t?+topic:null);
+ const oldMarks=teaching.marks[u.id]?.[page]||u.noteMarks?.[page]||[];
+ const marks=[...priority,...lectureMarks(u,page),...oldMarks.filter(m=>!priority.some(a=>a.topics.some(i=>m.topics.includes(i))&&Math.max(0,Math.min(a.x+a.w,m.x+m.w)-Math.max(a.x,m.x))*Math.max(0,Math.min(a.y+a.h,m.y+m.h)-Math.max(a.y,m.y))>.32*Math.min(m.w*m.h,a.w*a.h))),...ownPage].filter(m=>!t||m.topics.includes(+topic));let marked=saved('showEmphasis',true);
  main.innerHTML='<section class="pdfroom'+(readerClean?' clean':'')+(readerTurn?' turned':'')+'" aria-label="강의 원본 뷰어"><div class="readhead toolbar"><a class="iconbtn" aria-label="목록으로" title="목록으로" href="'+(u.subject==='equipment'?'#/equipment/'+mode:URLS[mode])+'">'+ico('back')+'</a><div class="nowpage"><span>'+H(u.short)+'</span><b>원본 '+page+'쪽</b></div><div class="r-tools">'+(marks.length?'<button type="button" class="em-toggle" data-do="emphasis" aria-pressed="'+marked+'" title="교수님 메모에 맞춘 강의 강조 표시"><i></i>강조</button>':'')+ib('rotate','가로 보기 전환','rotate')+ib('index','목차와 메모','drawer')+'</div></div>'+sheet()+'<div class="dockarea"><div class="readdock">'+ib('back','이전 쪽','prev',idx===0)+'<button type="button" class="pagecount" data-do="drawer" title="페이지 선택">'+(idx+1)+' <span>/ '+ps.length+'</span></button>'+ib('next','다음 쪽','next',idx===ps.length-1)+'<i></i>'+ib('minus','축소','smaller')+ib('plus','확대','larger')+ib('expand','너비 맞춤 또는 한 쪽 맞춤','fit')+'</div></div>'+ib('more','도구 보이기','restore')+'<aside class="readpanel" hidden aria-label="목차와 메모"><div class="utility-head"><h2>목차와 메모</h2>'+ib('close','목차 닫기','drawer')+'</div><div class="panel-content"><div class="actions">'+B('도구 숨기기','clean')+B('한 쪽 맞춤','pagefit')+B('너비 맞춤','widthfit')+'</div><label class="field after"><span>읽는 범위</span><select id="readtype"><option value="all">단원 전체</option><option value="scope">중요 범위 전체</option>'+u.topics.map((z,i)=>'<option value="t'+i+'">'+H(z.name)+'</option>').join('')+'</select></label><div class="chips">'+ps.map(n=>A(n,to(n),n===page?'on':'')).join('')+'</div><section class="after"><h3>강의 메모</h3>'+(marks.length?'<div class="mark-legend"><b>이 쪽의 강조 표시</b><ul>'+[...new Set(marks.map(m=>m.label))].map(l=>'<li><button type="button" class="jump-mark" data-mark="'+marks.findIndex(m=>m.label===l)+'">'+H(l)+'</button></li>').join('')+'</ul><small>'+(u.lesson?'슬라이드와 강의 필기를 대조해 표시했습니다.':u.local?'내가 입력한 메모와 직접 그린 표시입니다.':'교수님 범위 메모와 원본을 대조해 표시했습니다.')+'</small></div>':'')+(notes.length?notes.map(n=>'<b>'+H(n.name)+'</b><p>'+H(n.note)+'</p>').join(''):'<p>이 쪽에는 메모가 없습니다.</p>')+'</section><section class="after"><h3>이 페이지로 학습</h3><div class="actions">'+(u.lesson?'':B('카드 만들기','card')+B('빈칸 만들기','mask'))+((u.local||u.lesson)?B('직접 강조','ownmark'):'')+(ownPage.length?B('마지막 직접 강조 지우기','unmark'):'')+B('원본 파일 열기','pdf')+(!course.publicEdition&&teaching.marks[u.id]?B('강조 PDF 내려받기','annotated'):'')+'</div>'+(u.lesson?.date?'':A('이 단원 퀴즈',u.subject==='equipment'?'#/equipment/play/learn/'+u.id:u.lesson?.manuscript?'#/body/play/learn/lecture'+u.week:'#/body/quiz/'+(u.id==='w15'?'gly':u.id),'continue'))+'</section></div></aside></section>';
  const room=$('.pdfroom'),view=$('.viewport'),el=$('.sheet'),panel=$('.readpanel'),sel=$('#readtype');
  if(u.subject==='equipment'){
@@ -72,7 +75,7 @@ async function readPage(u,mode,topic,request,token){
   panel.querySelector('.panel-content .actions').insertAdjacentHTML('afterbegin',A('이 쪽 익스트림 모드',jump));
  }
  const overlay=document.createElement('div');overlay.className='emphasis-layer';overlay.setAttribute('aria-hidden','true');overlay.hidden=!marked;
- for(const m of marks){const b=document.createElement('span');b.className='emphasis-box'+(m.lecture?' ink'+(m.keyPoint?' key-point':m.assigned?' assigned-point':''):'');Object.assign(b.style,{left:m.x*100+'%',top:m.y*100+'%',width:m.w*100+'%',height:m.h*100+'%'});overlay.append(b)}el.append(overlay);
+ for(const m of marks){const b=document.createElement('span');b.className='emphasis-box'+(m.priority?' priority-box rank-'+m.priority:'')+(m.lecture?' ink'+(m.keyPoint?' key-point':m.assigned?' assigned-point':''):'');Object.assign(b.style,{left:m.x*100+'%',top:m.y*100+'%',width:m.w*100+'%',height:m.h*100+'%'});overlay.append(b)}el.append(overlay);if(priority.length)room.classList.add('with-priority');
 
  sel.value=fa?(t?'t'+topic:'scope'):'all';sel.onchange=e=>{let x=e.target.value;location.hash=routeRead(u.id,x==='all'?'all':'scope',x.startsWith('t')?x.slice(1):'all')};
  const togglePanel=(on)=>{panel.hidden=!on;room.classList.toggle('withpanel',on);if(on)panel.querySelector('button').focus();else room.querySelector('[data-do=drawer]').focus({preventScroll:true})};

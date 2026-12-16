@@ -61,8 +61,25 @@ export function lectureMarks(u,p){
  const keyPoint=assigned&&['강조','반복'].includes(entry?.tag);
  return (entry?.boxes||[]).map(([x,y,w,h])=>({x,y,w,h,label:entry.note,lecture:true,assigned,keyPoint,topics:u.topics.map((_,i)=>i)}));
 }
+// Escape the transcript before inserting markup. Only mark phrases present in the current passage.
+function priorityText(text,points,highlights=[]){
+ const phrases=[...highlights,...points.flatMap(pt=>pt.answer.split(/ → | · |, /))].filter(x=>x.length>1&&text.includes(x));
+ if(!phrases.length)return cue(text);
+ const escaped=h(text);
+ const hits=[];
+ for(const phrase of phrases.sort((a,b)=>b.length-a.length)){
+  const target=h(phrase),start=escaped.indexOf(target),end=start+target.length;
+  if(start>=0&&!hits.some(t=>start<t.end&&end>t.start))hits.push({start,end});
+ }
+ let marked=escaped;
+ for(const {start,end} of hits.sort((a,b)=>b.start-a.start)){
+  marked=marked.slice(0,start)+'<mark class="priority-quote">'+marked.slice(start,end)+'</mark>'+marked.slice(end);
+ }
+ return marked.replace(/^\*\s+/,'• ').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+}
 export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}){
- const lesson=u.lesson;
+ const points=(u.priorityPages?.[p]||[]).filter(pt=>marks.some(m=>m.pid===pt.id));
+ const lesson=u.lesson||(!points.length?null:{entries:{[p]:{p,tag:'기말 범위',note:'글리파틱 경로 그림에서 교환되는 액체와 물 통로를 구별합니다.'}}});
  if(!lesson)return;
  const entry=lesson.entries[p],video=!!lesson.video,manuscript=lesson.manuscript,body=video||!!manuscript,live=body||!!lesson.date;
  const passages=entry?.passages||[];
@@ -101,6 +118,24 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
   (!entry?'<nav class="nearby">'+(before?jump(before,'이전 필기 '+before+'쪽'):'')+(after?jump(after,'다음 필기 '+after+'쪽'):'')+'</nav>':'')+
   '<label class="my-note">내 필기<textarea rows="2" maxlength="5000" placeholder="이 쪽에 메모하기">'+h(saved(key,''))+'</textarea><small>이 브라우저에 자동 저장</small></label></div></div>';
  const find=s=>pane.querySelector(s);
+ if(points.length){
+  const card=document.createElement('section');card.className='priority-notes';
+  card.innerHTML='<h3>출제 포인트 <small>'+points.length+'개</small></h3>'+
+   points.map((pt,i)=>'<button type="button" class="pin-point rank-'+pt.tier+'" data-pin="'+i+'"><b>'+pt.tier+'티어</b><span>'+h(pt.answer)+'</span></button>').join('')+
+   [...new Set(points.map(pt=>pt.slug))].map(slug=>{
+    const pt=points.find(x=>x.slug===slug);
+    return '<p>'+h(pt.reason)+'</p><a href="#/body/play/learn/'+slug+'">'+h(pt.name)+' 퀴즈 →</a>';
+   }).join('');
+  find('.note-content').prepend(card);
+  for(const b of card.querySelectorAll('[data-pin]')){
+   const pt=points[Number(b.dataset.pin)],indices=marks.map((m,i)=>m.pid===pt.id?i:-1).filter(i=>i>=0);
+   let next=0;
+   b.onclick=()=>{
+    const idx=indices[next++%indices.length];focus(idx);
+    for(const [i,box] of room.querySelectorAll('.emphasis-layer .emphasis-box').entries())box.classList.toggle('pin-active',i===idx);
+   };
+  }
+ }
  find('.hide-note').onclick=()=>{toggle(false);button.focus()};
  find('textarea').oninput=e=>save(key,e.target.value);
  const zoom=find('.show-region');
@@ -129,9 +164,9 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[]}
   const area=find('.speech');if(!area)return;
   if(passages.length){
    const timed=video&&text?transcriptSlice(u,entry,text):[];
-   area.innerHTML=passages.map(({text,anchor,chapter,clip},i)=>{
+   area.innerHTML=passages.map(({text,anchor,chapter,clip,highlights},i)=>{
     const label=i===0||anchor!==passages[i-1].anchor?'<time>'+h(anchor)+'</time>'+h(chapter):'';
-    return (label?'<p><b>'+label+'</b></p>':'')+'<p>'+(clip?'<small>재생 영상 </small>':'')+cue(text)+'</p>';
+    return (label?'<p><b>'+label+'</b></p>':'')+'<p>'+(clip?'<small>재생 영상 </small>':'')+priorityText(text,points,highlights)+'</p>';
    }).join('')+'<small>첨부본의 소제목이나 재생 영상이 시작하는 시각입니다. 한 설명이 여러 그림에 걸쳐 있을 수 있어요.</small>'+
     (timed.length?'<details class="voice-original"><summary>기존 영상 전사 · '+h(entry.time)+'</summary>'+
       timed.map((line,i)=>'<p><time>'+h(lesson.times[entry.from+i])+'</time>'+cue(line)+'</p>').join('')+

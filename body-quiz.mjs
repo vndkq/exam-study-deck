@@ -1,3 +1,4 @@
+import {buildPriorities,priorityMenu} from './body-priority.mjs?v=33';
 import {esc} from './core.mjs';
 import {createQuestionPlayer} from './question-player.mjs?v=28';
 import {slideStudy} from './slide-study.mjs?v=30';
@@ -107,12 +108,13 @@ export function buildBodyBanks({course,termDecks,teaching}){
  const priority=new Set(lecture.map(q=>q.id));
  const focus=[...lecture,...focusIds.filter(id=>!priority.has(id)).map(id=>questions.get(id))];
  const recall=examIds.map(id=>questions.get(id)).filter(q=>!q.options).map(q=>({...q,visual:null,kind:undefined}));
- const pool=id=>id==='recall'?recall:id==='all'?focus:id==='lecture'?lecture:
-  id.startsWith('lecture')?lecture.filter(q=>id==='lecture'+q.unit.week):focus.filter(q=>q.unit.id===id);
+ const priorityData=buildPriorities({course,questions,deck,teaching});
+ const pool=id=>priorityData.pool(id)??(id==='recall'?recall:id==='all'?focus:id==='lecture'?lecture:
+  id.startsWith('lecture')?lecture.filter(q=>id==='lecture'+q.unit.week):focus.filter(q=>q.unit.id===id));
  const order=new Map(lecture.map((q,i)=>[q.id,i]));
- const selectDeck=id=>deck.filter(c=>id==='all'||c.unit===id||c.tag&&(id==='lecture'||id==='lecture'+c.unit.slice(1)))
+ const selectDeck=id=>priorityData.slides(id)??deck.filter(c=>id==='all'||c.unit===id||c.tag&&(id==='lecture'||id==='lecture'+c.unit.slice(1)))
   .sort((a,b)=>(order.get(a.key)??lecture.length)-(order.get(b.key)??lecture.length));
- return {units,deck,selectDeck,pool,questions,examKeys:examIds};
+ return {units,deck,selectDeck,pool,questions,priorityData,examKeys:examIds};
 }
 
 const roundsKey=(mode,id)=>'body/'+mode+'/'+id;
@@ -120,10 +122,10 @@ const learnRoute=(mode,id)=>'#/body/play/'+mode+'/'+id;
 export function createBodyQuiz(config){
  const {saved,heading,link}=config;
  const banks=buildBodyBanks(config);
- const {units,deck,selectDeck,pool,questions,examKeys}=banks;
- const slides=slideStudy({...config,units,deck,selectDeck,section:'body'});
+ const {units,deck,selectDeck,pool,questions,examKeys,priorityData}=banks;
+ const slides=slideStudy({...config,units,deck:[...deck,...priorityData.cards],selectDeck,section:'body'});
  const recall=pool('recall');
- const practiceTitle=id=>id.startsWith('lecture')?'강의록 집중 퀴즈':id==='recall'?'설명 보고 개념 맞히기':id==='mistakes'?'모의시험 오답':'우리몸의이해 퀴즈';
+ const practiceTitle=id=>priorityData.title(id)??(id.startsWith('lecture')?'강의록 집중 퀴즈':id==='recall'?'설명 보고 개념 맞히기':id==='mistakes'?'모의시험 오답':'우리몸의이해 퀴즈');
  const player=createQuestionPlayer({...config,examKeys,questions,pool,eligibleExam:new Set(examKeys),
   roundsKey,learnRoute,quizRoute:'#/body/quiz',practiceTitle});
  function status(mode,id,n,suffix){
@@ -144,7 +146,7 @@ export function createBodyQuiz(config){
   const exam=saved(roundsKey('exam','all'),null);
   const wrong=saved(roundsKey('learn','mistakes'),null);
   const resume=wrong&&(wrong.at<wrong.keys.length||wrong.retry?.length);
-  return heading('','우리몸의이해 퀴즈','')+
+  return heading('','우리몸의이해 퀴즈','')+priorityMenu(priorityData,status)+
    '<section class="voice-menu"><h2>강의록 집중 학습</h2><p>첨부한 다섯 강의록에서 기말 범위에 해당하는 강조점과 핵심 그림을 골랐어요. 한 바퀴를 마치면 놓친 문제만 다시 나옵니다.</p>'+
    units.filter(u=>lectureWeeks.includes(u.id)).map(u=>row('lecture'+u.week,u.week+'주차 <span>'+esc(u.short)+'</span>')).join('')+row('lecture','다섯 강의 함께')+'</section>'+
    '<section class="voice-menu"><h2>교수님이 짚은 기말 범위</h2><p>슬라이드에서 가린 부분을 떠올리거나 퀴즈로 풀어 보세요. 한 바퀴를 마치면 틀린 문제만 다시 나옵니다.</p>'+
