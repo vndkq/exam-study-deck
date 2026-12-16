@@ -28,3 +28,15 @@
 #speaker .exam-card{display:block}
 #speaker .exam-card h3{margin:5px 0 12px}
 .priorities>p a{color:#dfc6ff;text-decoration:underline}
+
+.exam-tier{font:750 .75rem/1.6 Pret,sans-serif;border-radius:4px;display:inline-block;padding:1px 6px;white-space:nowrap}
+.exam-tier.grade-1{background:#d9bdff;color:#2a103f}
+.exam-tier.grade-2{background:#252a37;color:#d2e1ff;box-shadow:inset 0 0 0 1px #6a7793}
+.tier-nav{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.tier-nav a{display:flex;align-items:center;gap:7px;padding:10px 12px;border:1px solid #443b54;border-radius:7px;font-size:.92rem}
+.tier-nav small{color:#cfbddf;font-size:.8rem}
+.question-row .exam-tier{margin:0 5px 4px 0;vertical-align:middle}
+.question-row b{margin-left:2px}
+.page-tiers{display:grid;gap:7px;margin:0 0 16px;border-bottom:1px solid #ffffff26;padding-bottom:14px}
+.page-tiers>div{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:.9rem;align-items:start;color:#ede6fb;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:470px){.tier-nav{gap:6px}.tier-nav a{flex:1;font-size:.79rem;gap:4px;padding:9px 5px;justify-content:center;white-space:nowrap}.tier-nav small{font-size:.74rem}}

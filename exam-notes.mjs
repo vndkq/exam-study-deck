@@ -116,9 +116,30 @@ export function examMarks(r){
  return r?r.boxes.map(([x,y,w,h],i)=>({x:x/336,y:y/238,w:w/336,h:h/238,
   priority:direct(r)?1:2,topics:r.topics,label:r.q+(r.boxes.length>1?' ('+(i+1)+')':'')})):[];
 }
+
+function badge(tier){
+ return '<span class="exam-tier grade-'+tier+'">'+tier+'티어</span>';
+}
+function pageBadges(u,p){
+ return [...new Set((u.priorityPages?.[p]||[]).map(pt=>pt.tier))].map(badge).join('');
+}
+export function tierList(u,p){
+ const points=u.priorityPages?.[p]||[];
+ if(!points.length)return '';
+ return '<div class="page-tiers" aria-label="이 쪽의 퀴즈 우선순위">'+[1,2].map(t=>{
+  const terms=[...new Set(points.filter(pt=>pt.tier===t).map(pt=>pt.answer))];
+  return terms.length?'<div>'+badge(t)+'<span>'+terms.map(h).join(' · ')+'</span></div>':'';
+ }).join('')+'</div>';
+}
+function tierNav(units){
+ const points=units.flatMap(u=>Object.values(u.priorityPages||{}).flat());
+ return '<nav class="tier-nav" aria-label="우선순위별 퀴즈">'+[1,2].map(t=>
+  '<a href="#/body/play/learn/tier'+t+'">'+badge(t)+(t===1?'필수 암기':'잠재 출제')+' <small>'+points.filter(pt=>pt.tier===t).length+'문항 →</small></a>'
+ ).join('')+'</nav>';
+}
 export function examIndex(units,route){
- const link=(u,r,mode)=>'<a class="question-row" href="'+route(u.id,'scope',mode,r.p)+'"><small>'+r.p+'쪽</small><span>'+(direct(r)?'<b>'+r.type+'</b> ':'')+h(r.q)+'</span></a>';
- return '<div class="exam-index">'+units.map(u=>{
+ const link=(u,r,mode)=>'<a class="question-row" href="'+route(u.id,'scope',mode,r.p)+'"><small>'+r.p+'쪽</small><span>'+pageBadges(u,r.p)+(direct(r)?'<b>'+r.type+'</b> ':'')+h(r.q)+'</span></a>';
+ return tierNav(units)+'<div class="exam-index">'+units.map(u=>{
   const rows=u.exam||[],top=rows.filter(direct);
   const open=(mode,title)=>'<a class="exam-'+mode+'" href="'+route(u.id,'scope',mode)+'">'+title+' →</a>';
   return '<section><div class="exam-unit"><img src="'+(u.id==='w15'?'art/body-cover.webp':'art/units/'+u.id+'.webp')+'" alt=""><div><small>'+u.week+'주차</small><h2>'+h(u.short)+'</h2></div>'+open('key','핵심 '+rows.length+'쪽')+'</div>'+
@@ -131,16 +152,15 @@ function quote(line,x,title){
  const at=line.text.indexOf(x);
  const raw=t=>h(t).replaceAll('**','');
  return '<div class="speech"><small>'+title+' · 소제목 시작 <time>'+h(line.anchor)+'</time></small>'+
-  '<p>“<mark class="priority-quote">'+raw(x)+'</mark>”</p>'+
-  '<details class="voice-original"><summary>앞뒤 발언 보기</summary><p>'+raw(line.text.slice(0,at))+'<mark class="priority-quote">'+raw(x)+'</mark>'+raw(line.text.slice(at+x.length))+'</p></details></div>';
+  '<details open class="voice-original"><summary>전사 보기</summary><p>'+raw(line.text.slice(0,at))+'<mark class="priority-quote">'+raw(x)+'</mark>'+raw(line.text.slice(at+x.length))+'</p></details></div>';
 }
 export function examPanel(u,r){
  const theme=themeBase[r.w-10]+r.topics[0];
- return '<section class="priority-notes exam-card"><div class="handnote"><b>'+r.type+'</b><small>'+(r.line?'첨부 강의록 대조':'슬라이드 기준')+'</small><p>'+h(r.n)+'</p></div>'+
+ return '<section class="priority-notes exam-card">'+tierList(u,r.p)+'<div class="handnote"><b>'+r.type+'</b><small>'+(r.line?'첨부 강의록 대조':'슬라이드 기준')+'</small><p>'+h(r.n)+'</p></div>'+
   '<small>예상 문제</small><h3>'+h(r.q)+'</h3>'+
   '<details class="exam-answer"><summary>정답 확인</summary><p>'+h(r.ans)+'</p></details>'+
   '<button class="pin-point" type="button">표시한 부분 확대'+(r.boxes.length>1?' (1/'+r.boxes.length+')':'')+'</button>'+
   '<a href="#/body/play/learn/theme'+theme+'">'+h(u.topics[r.topics[0]].name)+' 퀴즈 →</a></section>'+
-  (r.extra?'<p class="exam-review">'+h(r.extra.n)+'</p>'+quote(r.extra.line,r.extra.x,r.w===11?'12주차 복습 발언':r.w+'주차 앞부분'):'')+
-  (r.line?quote(r.line,r.x,r.w+'주차 강의록'):'<p class="no-voice">이 개념과 대조할 수 있는 발언이 없어 원본 그림으로 정리했습니다.</p>');
+  (r.line?quote(r.line,r.x,r.w+'주차 강의록'):'<p class="no-voice">이 개념과 대조할 수 있는 발언이 없어 원본 그림으로 정리했습니다.</p>')+
+  (r.extra?'<p class="exam-review">'+h(r.extra.n)+'</p>'+quote(r.extra.line,r.extra.x,r.w===11?'12주차 복습 발언':r.w+'주차 앞부분'):'');
 }

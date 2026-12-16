@@ -1,5 +1,5 @@
-import {prepareNotes,examIndex,examMarks,direct} from './exam-notes.mjs?v=34';
-import {mountSpeaker,lectureMarks,connectFiles} from './speaker.mjs?v=34';
+import {prepareNotes,examIndex,examMarks,direct} from './exam-notes.mjs?v=36';
+import {mountSpeaker,lectureMarks,connectFiles} from './speaker.mjs?v=36';
 import {attachTranscripts} from './body-transcripts.mjs?v=31';
 import {createEquipment} from './equipment.mjs?v=32';
 import {createBodyQuiz} from './body-quiz.mjs?v=34';
@@ -38,7 +38,7 @@ function hub(){let last=saved('last',null);let tiles=[['단원별 파일 열람'
 const routeRead=(id,m='all',topic='all',p='')=>'#/read/'+encodeURIComponent(id)+'/'+m+'/'+topic+(p?'/'+p:'');
 function indexPage(mode){const focus=mode==='scope';
  if(focus){
-  main.innerHTML=wrap(heading('','기말 핵심 노트','시험 언급이나 암기 지시를 확인한 17쪽부터 볼 수 있어요. 핵심 76쪽에 예상 문제를 하나씩 붙였습니다.')+examIndex(course.units,routeRead)+notesHTML()+custom.map(u=>A(H(u.short),routeRead(u.id,mode))).join(''));return;
+  main.innerHTML=wrap(heading('','기말 핵심 노트','시험 언급이나 암기 지시를 확인한 17쪽부터 볼 수 있어요. 핵심 76쪽의 티어는 퀴즈의 공부 우선순위입니다.')+examIndex(course.units,routeRead)+notesHTML()+custom.map(u=>A(H(u.short),routeRead(u.id,mode))).join(''));return;
  }
  main.innerHTML=wrap(heading('',names[mode],focus?'교수님이 짚은 주제를 누르면 해당 페이지만 원본 순서로 열립니다.':'10~14주차는 슬라이드를 넘기면 해당 쪽의 강의록과 필기가 함께 열립니다.')+'<div class="filelist">'+units.map(u=>{let link='<a class="episode fileline" href="'+H(routeRead(u.id,mode))+'"><img src="'+uimg(u)+'" alt=""><span><small>'+(u.week?u.week+'주차':'개인 자료')+'</small><strong>'+H(u.short)+'</strong><span class="desc">'+(focus?(u.id==='w15'?'추천 복습 ':'중요 범위 ')+u.pages.length+'쪽':'원본 '+u.count+'쪽')+(u.lesson?.manuscript?'<span class="recorded-badge">강의록</span>':u.lesson?.video?'<span class="recorded-badge">강의록 '+u.lesson.duration+'</span>':'')+'</span></span>'+ico('next')+'</a>';return '<div>'+link+(focus?'<details class="block topic"><summary>주제별로 보기 · '+u.topics.length+'개</summary>'+u.topics.map((t,i)=>A(H(t.name)+' <small>'+H(compact(t.pages))+'쪽</small>',routeRead(u.id,'scope',i),'')).join('')+'</details>':'')+'</div>'}).join('')+'</div>'+(focus?'<div class="extra"><h3>글리파틱</h3><p class="small">교수님 메모에는 2문항으로 적혀 있습니다. '+A('강의 기반 연습 문제 2개','#/play/cards/gly','source')+'를 15강 원본에 연결했습니다.</p></div>'+notesHTML():'<div class="after">'+A('내 기말 자료 추가','#/import')+'</div>'))}
 

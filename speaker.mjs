@@ -1,4 +1,4 @@
-import {examPanel} from './exam-notes.mjs?v=34';
+import {examPanel,tierList} from './exam-notes.mjs?v=36';
 import {esc as h,get,putBatch} from './core.mjs';
 import {parseLecture,textHash,transcriptSlice} from './lecture-text.mjs';
 import {verifiedFile} from './source-binding.mjs';
@@ -101,7 +101,7 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[],
   save(notesKey,show);
  }
  button.onclick=()=>toggle(pane.hidden);
- toggle(saved(notesKey,true));
+ toggle(u.exam?true:saved(notesKey,true));
  const key='memo/'+u.id+'/'+p;
  const jump=(n,title)=>'<a href="'+h(route(u.id,'all','all',n))+'">'+title+'</a>';
  const before=Object.keys(lesson.entries).map(Number).findLast(n=>n<p);
@@ -111,6 +111,7 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[],
  const source=passages.length?u.week+'주차 첨부 강의록':manuscript&&!video?'원본 슬라이드':video?(entry?.from===entry?.to&&entry?.time?entry.time:u.week+'주차 강의 영상'):entry?.time?dateLabel(lesson.date)+(lesson.assigned&&u.pages.includes(p)?' · 시험 범위':''):lesson.assigned?'슬라이드':live?'슬라이드 별표':'퀴즈 해설';
  pane.innerHTML='<div class="speaker-head"><strong>'+(exam?'시험 노트':live?'발표자 노트':'복습 필기')+'</strong><span>'+p+'쪽</span><button type="button" title="강의 필기 검색" class="find-note">검색</button><button type="button" aria-label="노트 닫기" class="hide-note">×</button></div>'+
   '<div class="speaker-body"><div class="note-search" hidden><input aria-label="강의 필기와 전사 검색" placeholder="이 강의에서 검색" type="search"><div></div></div><div class="note-content">'+
+  (u.exam&&!exam?tierList(u,p):'')+
   (exam?examPanel(u,exam):entry?'<section class="handnote" data-tag="'+h(label)+'"><div><b>'+h(label)+'</b><small>'+h(source)+'</small></div><p>'+h(entry.note)+'</p>'+
    (regions.length?'<button type="button" class="show-region">표시된 부분 확대</button>':'')+'</section>':'')+
   (body&&entry?.reference?'<div class="recording-reference"><b>강의 외 참고</b> '+h(entry.reference.text)+' <a target="_blank" rel="noopener noreferrer" href="'+h(entry.reference.url)+'">'+h(entry.reference.name)+'</a></div>':'')+
@@ -178,13 +179,13 @@ export function mountSpeaker({room,u,p,saved,save,db,route,ready,focus,marks=[],
   const area=find('.speech');if(!area)return;
   if(exam){
    const lines=text?transcriptSlice(u,entry,text):[];
-   if(lines.length)area.insertAdjacentHTML('beforeend','<details class="voice-original"><summary>관련 영상 자동 전사 · '+h(entry.time)+'</summary>'+lines.map((line,i)=>'<p><time>'+h(lesson.times[entry.from+i])+'</time>'+h(line)+'</p>').join('')+'</details>');
+   if(lines.length)area.insertAdjacentHTML('beforeend','<details open class="voice-original"><summary>관련 영상 자동 전사 · '+h(entry.time)+'</summary>'+lines.map((line,i)=>'<p><time>'+h(lesson.times[entry.from+i])+'</time>'+h(line)+'</p>').join('')+'</details>');
    return;
   }
   if(u.exam){
    const title=find('.transcript-head h3');if(title)title.textContent='인접 강의 구간';
    const lines=passages.length?passages.map(v=>[v.anchor,v.text]):text?transcriptSlice(u,entry,text).map((line,i)=>[lesson.times[entry.from+i],line]):[];
-   area.innerHTML=lines.length?'<details class="voice-original"><summary><time>'+h(lines[0][0])+'</time>전사 보기 · 여러 쪽의 설명이 섞일 수 있습니다</summary>'+lines.map(([time,line])=>'<p><time>'+h(time)+'</time>'+h(line).replaceAll('**','')+'</p>').join('')+'</details>':'';
+   area.innerHTML=lines.length?'<details open class="voice-original"><summary><time>'+h(lines[0][0])+'</time>전사 보기 · 여러 쪽의 설명이 섞일 수 있습니다</summary>'+lines.map(([time,line])=>'<p><time>'+h(time)+'</time>'+h(line).replaceAll('**','')+'</p>').join('')+'</details>':'';
    return;
   }
   if(passages.length){
