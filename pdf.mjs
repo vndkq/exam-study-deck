@@ -1,7 +1,17 @@
 import * as lib from './vendor/pdf.min.mjs';
 lib.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdf.worker.min.mjs',import.meta.url).href;
 const base=new URL('./vendor/',import.meta.url).href;
-export const openPDF=async file=>lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/',wasmUrl:base+'wasm/',iccUrl:base+'iccs/',isEvalSupported:false,enableXfa:false}).promise;
+export async function openPDF(file){
+ const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/',wasmUrl:base+'wasm/',iccUrl:base+'iccs/',isEvalSupported:false,enableXfa:false}).promise;
+ // This PDF.js version shares the bounds check across open documents.
+ // Restore this cached document's limit immediately before each synchronous check.
+ const getPage=pdf.getPage.bind(pdf);
+ pdf.getPage=page=>{
+  lib.PagesMapper.instance.pagesNumber=pdf.numPages;
+  return getPage(page);
+ };
+ return pdf;
+}
 export async function pdfCanvas(pdf,p,canvas,targetWidth){const page=await pdf.getPage(p);const v=page.getViewport({scale:1});const s=targetWidth?Math.min(targetWidth/v.width,Math.sqrt(16000000/(v.width*v.height))):Math.min(3,Math.max(1.4,1450/Math.max(v.width,v.height)));const viewport=page.getViewport({scale:s});canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await page.render({canvasContext:canvas.getContext('2d'),canvas,viewport}).promise}
 export async function makeQuestions(pdf,p,notes){const page=await pdf.getPage(p),v=page.getViewport({scale:1}),t=await page.getTextContent(),hits=[];const meaningful=s=>s.length>=2&&s.length<=52&&/[\p{L}]{2}/u.test(s)&&!/^([A-Z ]{1,3}|\d|https?:|copyright|figure\s|table\s|chapter\s|목차|학습목표)/i.test(s);
  for(const item of t.items){if(!item.str)continue;const str=item.str.trim();if(!meaningful(str))continue;const font=t.styles[item.fontName]||{};const m=lib.Util.transform(v.transform,item.transform),height=Math.hypot(m[2],m[3]);if(Math.abs(m[1])>.02*height||Math.abs(m[2])>.02*height||m[0]<=0)continue;let x=(m[4]-1.6)/v.width,y=(m[5]-height*(font.ascent||.86)-1.8)/v.height,w=(item.width+3.2)/v.width,h=(height*Math.max(1.12,(font.ascent||.86)-(font.descent||-.2))+3.6)/v.height;if(x<0||y<0||x+w>1||y+h>1||w<.018||h<.008||y>.88)continue;

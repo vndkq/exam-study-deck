@@ -1,34 +1,64 @@
 import {esc} from './core.mjs';
 
-const storeKey=id=>'equipment/extreme/v3/'+id;
-// The previous masks were individual words. Keep page progress but never
-// apply those word indices to a new set of phrases.
+const storeKey=id=>'equipment/extreme/v4/'+id;
+// Automatic regions have new boundaries and indices. Custom rectangles
+// and the optional grid still have exactly the same coordinates.
 export function readProgress(saved,id){
  const current=saved(storeKey(id),null);
  if(current)return current;
- const old=saved('equipment/extreme/v2/'+id,null);
+ const prev=saved('equipment/extreme/v3/'+id,null);
+ const old=prev||saved('equipment/extreme/v2/'+id,null);
  if(!old)return null;
  const {cycle,at,done,misses,review,complete}=old;
- return {cycle,at,done,misses,review,complete,pages:{}};
+ const custom=prev?.custom??{};
+ const pages=Object.fromEntries(Object.entries(prev?.pages??{}).filter(([i,p])=>custom[i]||p.grid));
+ return {cycle,at,done,misses,review,complete,pages,custom};
 }
 const route=id=>'#/equipment/play/extreme/'+id;
+const filters={strong:'강조만',focus:'강조·반복',all:'전체 슬라이드'};
+const filterOf=id=>id?.startsWith('strong')?'strong':id?.startsWith('focus')?'focus':'all';
+export function extremeDeck(units,id){
+ const filter=filterOf(id);
+ if(filter==='all'){
+  return units.filter(u=>id==='all'||u.id===id).flatMap(u=>Array.from({length:u.count},(_,i)=>[u,i+1]));
+ }
+ // Keep physical PDF numbers in the deck. Navigation and review use positions within it.
+ const group=id.slice(filter.length);
+ return units.flatMap(u=>{
+  if(!(group==='All'||group===String(u.lecture)||(!group&&[11,12].includes(u.lecture))))return [];
+  return u.pages.filter(p=>{
+   const tag=u.lesson?.entries?.[p]?.tag;
+   return tag==='강조'||(filter==='focus'&&tag==='반복');
+  }).map(p=>[u,p]);
+ });
+}
+export function extremeStatus(units,id,saved){
+ const count=extremeDeck(units,id).length;
+ if(!count)return '';
+ const r=readProgress(saved,id);
+ return !r?count+'쪽':r.complete?'완료':r.review?'복습 '+r.misses.length+'쪽':r.done.length+' / '+count+'쪽';
+}
 let cache;
 function loadMasks(){
- return cache??=fetch('extreme-data.json?v=23').then(r=>{
+ return cache??=fetch('extreme-data.json?v=26').then(r=>{
   if(!r.ok)throw Error('가림 위치를 불러오지 못했습니다.');
   return r.json();
  }).catch(e=>{cache=null;throw e});
 }
-export function extremeMenu(units,saved,link){
- const row=(id,title,count)=>{
-  const r=readProgress(saved,id);
-  const status=!r?count+'쪽':r.complete?'완료':r.review?'복습 '+r.misses.length+'쪽':r.done.length+' / '+count+'쪽';
-  return link('<strong>'+esc(title)+'</strong><span>'+status+'</span>',route(id),'slide-link');
+export function extremeMenu(units,saved,link,selected=saved('extremeFilter','strong')){
+ const filter=Object.hasOwn(filters,selected)?selected:'strong';
+ const full=filter==='all';
+ const row=(id,title)=>{
+  const status=extremeStatus(units,id,saved);
+  return status?link('<strong>'+esc(title)+'</strong><span>'+status+'</span>',route(id),'slide-link'):'';
  };
  return '<section class="slide-menu extreme-menu"><h2>익스트림 모드</h2>'+
-  '<p>문장이나 표에서 가려진 부분을 떠올려 보세요. 한 바퀴 돌면 ‘몰라요’를 누른 칸만 다시 나옵니다.</p>'+
-  row('all','모든 슬라이드',units.reduce((n,u)=>n+u.count,0))+
-  '<div>'+units.map(u=>row(u.id,u.lecture+'강　'+u.short,u.count)).join('')+'</div></section>';
+  '<nav class="x-filters" aria-label="익스트림 학습 범위">'+Object.entries(filters).map(([id,label])=>
+   '<button type="button" data-filter="'+id+'" aria-pressed="'+(id===filter)+'">'+label+'</button>').join('')+'</nav>'+
+  '<p>'+(full?'표지와 사진을 포함한 7~12강 전체를 봅니다.':
+   filter==='strong'?'시험 범위에서 ‘강조’ 표시가 있는 쪽만 봅니다.':'시험 범위에서 ‘강조’와 ‘반복’ 표시가 있는 쪽을 함께 봅니다.')+' 한 바퀴 뒤에는 ‘몰라요’를 누른 박스만 다시 나와요.</p>'+
+  (full?row('all','모든 슬라이드'):row(filter+'All','8~12강 함께'))+
+  '<div>'+(full?'':row(filter,'11·12강 함께'))+units.map(u=>row(full?u.id:filter+u.lecture,u.lecture+'강　'+u.short)).join('')+'</div></section>';
 }
 export function freshExtreme(cycle=1,custom={}){
  return {cycle,at:0,done:[],misses:[],review:false,complete:false,pages:{},custom};
@@ -84,11 +114,13 @@ export function extremeStudy({main,units,saved,save,getSource,sourceActions,read
  function show(id,request){
   stop();
   const single=units.find(u=>u.id===id);
-  if(!single)id='all';
+  const filter=filterOf(id),filtered=filter!=='all';
   const one=single&&/^single-\d+$/.test(request)?Number(request.slice(7)):0;
   const isolated=one>=1&&one<=single?.count;
-  const deck=isolated?[[single,one]]:(single?[single]:units).flatMap(u=>Array.from({length:u.count},(_,i)=>[u,i+1]));
+  const deck=isolated?[[single,one]]:extremeDeck(units,id);
   const total=deck.length;
+  if(!total){location.hash='#/equipment/quiz';return}
+  if(!isolated)save('extremeFilter',filter);
   const group=isolated?id+'/single/'+one:id,key=storeKey(group);
   let r=readProgress(saved,group)||freshExtreme();
   r.custom??={};
@@ -113,12 +145,12 @@ export function extremeStudy({main,units,saved,save,getSource,sourceActions,read
   const current=order.indexOf(r.at);
   const counter=r.review?'복습 '+r.misses.length+'쪽':(r.at+1)+' / '+total;
   main.innerHTML='<section class="slide-study extreme" aria-label="익스트림 모드">'+
-   '<div class="slide-head">'+back+'<span class="slide-title"><b>익스트림</b> '+u.lecture+'강 <span>'+esc(u.short)+'</span> '+p+'쪽</span>'+
+   '<div class="slide-head">'+back+'<span class="slide-title"><b>익스트림'+(filtered?' · '+filters[filter]:'')+'</b> '+u.lecture+'강 <span>'+esc(u.short)+'</span> '+p+'쪽'+(filtered?' <em>'+esc(u.lesson.entries[p].tag)+'</em>':'')+'</span>'+
    '<button type="button" class="x-book" aria-label="슬라이드 선택">'+counter+' ▾</button>'+
    '<button type="button" class="slide-zoom" disabled>확대</button><button class="slide-options" aria-label="학습 설정" aria-expanded="false">•••</button></div>'+
    '<div class="slide-meter"><i style="width:'+((r.done.length-r.misses.length)/total*100)+'%"></i></div>'+
    '<div class="slide-settings" hidden><label><input type="checkbox" class="x-loop" '+(saved('extremeLoop',true)?'checked':'')+'> 다 외우면 다음 회차 자동 시작</label>'+
-   '<button class="x-edit" disabled>직접 가리기</button><button class="x-default" hidden>기본 가림막으로 복원</button><button class="x-grid" disabled>전체 격자로 가리기</button><button class="x-bad" disabled>남은 칸 모두 몰라요</button><a href="'+esc(readRoute(u.id,'all','all',p))+'">원본과 노트 보기</a><button class="x-reset">처음부터 다시 풀기</button></div>'+
+   '<button class="x-edit" disabled>직접 가리기</button><button class="x-default" hidden>기본 가림막으로 복원</button><button class="x-grid" disabled>전체 격자로 가리기</button><button class="x-bad" disabled>남은 칸 모두 몰라요</button><a href="'+esc(readRoute(u.id,filtered?'scope':'all','all',p))+'">원본과 노트 보기</a><button class="x-reset">처음부터 다시 풀기</button></div>'+
    '<div class="x-jump" hidden><strong>'+(r.review?'다시 볼 슬라이드':'슬라이드 선택')+'</strong><div>'+order.map(i=>'<button data-to="'+i+'" aria-current="'+(i===r.at?'page':'false')+'" class="'+(r.misses.includes(i)?'miss':r.done.includes(i)?'done':'')+'">'+(single?'':deck[i][0].lecture+'강 ')+deck[i][1]+'쪽</button>').join('')+'</div></div>'+
    '<div class="slide-window"><div role="status">슬라이드를 여는 중…</div></div>'+
    '<div class="x-footer"><div class="x-tools"><button class="x-prev" aria-label="이전 쪽" '+(current<=0?'disabled':'')+'>‹</button>'+
@@ -218,7 +250,7 @@ export function extremeStudy({main,units,saved,save,getSource,sourceActions,read
    const [undo,cancel,apply]=bar.querySelectorAll('button');
    const sync=()=>{
     undo.disabled=apply.disabled=!boxes.length;
-    bar.firstChild.textContent=boxes.length?boxes.length+' / 4칸':'가릴 곳을 드래그하세요';
+    bar.firstChild.textContent=boxes.length?boxes.length+'칸 선택':'가릴 곳을 드래그하세요';
    };
    cancelDraw=()=>{layer.remove();bar.remove();root.classList.remove('editing');drawing=false};
    cancel.onclick=cancelDraw;
@@ -239,7 +271,7 @@ export function extremeStudy({main,units,saved,save,getSource,sourceActions,read
     return box;
    }
    layer.onpointerdown=e=>{
-    if(pointer!=null||e.button!==0||boxes.length===4)return;
+    if(pointer!=null||e.button!==0)return;
     layer.setPointerCapture(pointer=e.pointerId);start=point(e);
     preview=document.createElement('i');layer.append(preview);resize(e);
    };

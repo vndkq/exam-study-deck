@@ -10,6 +10,13 @@
 .pdfroom .speaker-toggle{padding:0 10px;align-self:center;min-height:32px;border-radius:6px;margin-right:5px}
 .pdfroom .speaker-toggle[aria-expanded=true]{background:#382c4d;color:#efdfff}
 .pdfroom .emphasis-box.ink{border:2px solid #ee8d16;background:#ffdf372b;box-shadow:0 0 0 1px #fff8,inset 0 0 0 1px #fff6}
+.pdfroom .emphasis-box.ink.key-point{border-color:#e33529;background:#ffd73536}
+.pdfroom .emphasis-box.ink.assigned-point{border-color:#e3a026;background:#ffee4821}
+#speaker .voice-original{border-top:1px solid #ffffff25;padding-top:.9rem;overflow-wrap:anywhere}
+#speaker .voice-original summary{color:#dbcdff;cursor:pointer;font-size:.95rem;font-weight:600}
+#speaker .handnote[data-tag="강조"] b,#speaker .handnote[data-tag="반복"] b{color:#ffda83}
+.lecture-row .focus-pages{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.lecture-row .focus-pages a{font-size:.9rem;color:#ffda83;background:#2e281d;padding:6px 9px;border-radius:5px}
 .has-speaker .em-toggle[aria-pressed=true]{background:#3a2b11;border-color:#9a7735}
 .has-speaker .em-toggle[aria-pressed=true] i{border-color:#ffc755}
 .pdfroom.has-speaker .viewport{display:flex;flex-direction:column}
@@ -63,3 +70,13 @@
 
 
 #speaker .speech strong{color:#fff0bb;font-weight:700}
+
+.recorded-badge{display:inline-block;color:#dac6ff;margin-left:.65em;font-size:.9em;font-variant-numeric:tabular-nums}
+.recording-reference{font-size:.91rem;color:#e4e0ed;margin-top:14px;background:#2a2831;padding:10px 12px;border-radius:6px}
+.recording-reference a,.recording-reference b{color:#dcc1ff}
+.recording-reference a{text-decoration:underline}
+#speaker .speech time{font:600 .83rem Pret,sans-serif;font-variant-numeric:tabular-nums;color:#cdb5fd;display:inline-block;margin-right:.55em}
+#speaker .speech .voice-original{margin-top:1em}
+#speaker .handnote[data-tag="기말 범위"]{border-color:#ffcd5a}
+#speaker .handnote[data-tag="기말 범위"] b{color:#ffda83}
+@media(max-width:550px){.fileline .recorded-badge{display:block;margin:.2rem 0 0}}

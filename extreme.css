@@ -1,7 +1,12 @@
 .extreme-menu{margin-bottom:5px}
+.x-filters{display:flex;gap:4px;margin:14px 0 12px;background:#1e1e22;border-radius:10px;padding:4px;width:min(100%,480px)}
+.x-filters button{border:0;background:none;color:#c8c8cf;min-height:42px;flex:1;padding:4px;font:600 .94rem Pret,sans-serif;border-radius:7px;cursor:pointer}
+.x-filters button[aria-pressed=true]{background:#cfbafa;color:#201335}
+.extreme .slide-title em{font:600 .875rem Pret,sans-serif;color:#ffdc52;margin-left:3px}
+@media(max-width:360px){.x-filters button{font-size:.875rem;padding:2px}.extreme .slide-title em{display:none}}
 .extreme [hidden],.extreme.editing .x-footer,.extreme.editing .x-page .x-patch{display:none!important}
 .extreme .x-patch{container-type:size}
-.extreme .x-patch:not(.opened)::before{content:attr(data-number);font-size:min(17px,55cqh,52cqw);font-weight:650;line-height:1;color:#e1d8f7;position:absolute;inset:0;display:grid;place-items:center}
+.extreme .x-patch:not(.opened)::before{content:'?';font-size:min(70cqh,65cqw,23px);font-weight:800;line-height:1;color:#ffdb48;position:absolute;inset:0;display:grid;place-items:center}
 .extreme.editing .slide-head{pointer-events:none;opacity:.6}
 .extreme .x-layer{position:absolute;inset:0;cursor:crosshair;touch-action:none}
 .extreme .x-layer i{position:absolute;background:#35204baa;outline:1px solid #ba94ff;pointer-events:none}
@@ -17,10 +22,10 @@
 .extreme .x-book{font-size:.94rem;font-variant-numeric:tabular-nums;min-height:36px}
 .extreme .slide-meter i{background:#caafff}
 .extreme .slide-window>.x-page{padding:0;cursor:default;user-select:none}
-.extreme .x-page button.x-patch{position:absolute;display:block;border:0;padding:0;margin:0;min-width:0;min-height:0;line-height:0;border-radius:2px;background:#2c243f;color:#fff;box-shadow:inset 0 0 0 1px #a693cf;touch-action:manipulation;overflow:hidden}
+.extreme .x-page button.x-patch{position:absolute;display:block;border:0;padding:0;margin:0;min-width:0;min-height:0;line-height:0;border-radius:2px;background:#22212a;color:#fff;box-shadow:inset 0 0 0 1.5px #f6c728;touch-action:manipulation;overflow:hidden}
 .extreme .x-page button.x-patch[hidden]{display:none}
 .extreme .x-page button.x-patch:focus-visible{outline:2px solid #fdca49;outline-offset:-2px;z-index:1}
-@media(hover:hover){.extreme .x-page button.x-patch:hover{background:#664da0;box-shadow:inset 0 0 0 1px #d2b7ff}}
+@media(hover:hover){.extreme .x-page button.x-patch:hover{background:#383741;box-shadow:inset 0 0 0 2px #ffdf6b}}
 .x-footer,.x-tools{display:flex;align-items:center;justify-content:center;gap:14px}
 .x-footer{padding:10px 12px max(10px,env(safe-area-inset-bottom));gap:32px}
 .x-footer .slide-buttons{width:min(36%,410px)}
